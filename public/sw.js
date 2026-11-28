@@ -9,6 +9,7 @@ const SHELL = ['./', './index.html', './favicon.svg', './manifest.webmanifest', 
 // but never fail the install because one clip is missing.
 const CLIPS = [
   'pushup', 'jumpingJack', 'jog', 'shadowBox',
+  'squat', 'lunge', 'march', 'highKnees', 'sideBend',
 ].flatMap(id => ['light', 'dark'].flatMap(theme => [
   `./anim3d/clips/${id}-${theme}.webp`,
   `./anim3d/clips/${id}-still-${theme}.webp`,

@@ -4,7 +4,17 @@
 // knee and pike push-up variants keep their 2D rig because they are a different
 // movement, not a different camera. Add an id here after rendering it with
 // `npm run anim3d`.
-const CLIPS = new Set(['pushup', 'jumpingJack', 'jog', 'shadowBox'])
+const CLIPS = new Set([
+  'pushup',
+  'jumpingJack',
+  'jog',
+  'shadowBox',
+  'squat',
+  'lunge',
+  'march',
+  'highKnees',
+  'sideBend',
+])
 
 export function clipFor(exercise) {
   if (!exercise || !CLIPS.has(exercise.pattern)) return null

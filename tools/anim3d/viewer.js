@@ -2,13 +2,53 @@
 //
 // The page exposes window.anim3d, which tools/anim3d/render.mjs drives frame by
 // frame through a headless Chromium (Brave). Nothing here ships to the app: it
-// only bakes WebP loops from the CC0 rig.
+// only bakes WebP loops from the CC0 rig and the open mocap donors.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { BVHLoader } from 'three/addons/loaders/BVHLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
 const params = new URLSearchParams(location.search)
 const W = Number(params.get('w') || 800)
 const H = Number(params.get('h') || 600)
+const donorPath = params.get('donor')
+const bvhPath = params.get('bvh')
+const extras = (() => {
+  try {
+    return JSON.parse(params.get('extras') || '[]')
+  } catch {
+    return []
+  }
+})()
+
+// CMU's ASF skeleton uses different bone names and axes from the Quaternius
+// rig, so BVH clips are retargeted bone by bone (see retargetBvh).
+const BONE_MAP = {
+  pelvis: 'Hips',
+  spine_01: 'LowerBack',
+  spine_02: 'Spine',
+  spine_03: 'Spine1',
+  neck_01: 'Neck1',
+  head: 'Head',
+  clavicle_l: 'LeftShoulder',
+  upperarm_l: 'LeftArm',
+  lowerarm_l: 'LeftForeArm',
+  hand_l: 'LeftHand',
+  thigh_l: 'LeftUpLeg',
+  calf_l: 'LeftLeg',
+  foot_l: 'LeftFoot',
+  ball_l: 'LeftToeBase',
+  clavicle_r: 'RightShoulder',
+  upperarm_r: 'RightArm',
+  lowerarm_r: 'RightForeArm',
+  hand_r: 'RightHand',
+  thigh_r: 'RightUpLeg',
+  calf_r: 'RightLeg',
+  foot_r: 'RightFoot',
+  ball_r: 'RightToeBase',
+}
+
+const servePath = path => (path.startsWith('/') || path.startsWith('http') ? path : '/' + path)
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -123,6 +163,7 @@ let current = null
 let bounds = null
 let skeleton = null
 let skinned = null
+let clips = []
 
 const V = THREE.Vector3
 
@@ -199,20 +240,160 @@ function frameCamera(entry, box, pts) {
   shadow.scale.set(wide, wide * 0.17, 1)
 }
 
+// Retarget a BVH clip by transferring each source bone's world-space rotation
+// change onto the target's rest pose. SkeletonUtils.retargetClip assumes both
+// rigs share bone axes; CMU's ASF skeleton does not, so legs come out inverted.
+function retargetBvh(bvh, targetMesh, names, { fps = 30, start = 0, end = bvh.clip.duration } = {}) {
+  const targetBones = targetMesh.skeleton.bones
+  const targetByName = new Map(targetBones.map(b => [b.name, b]))
+  const sourceBones = bvh.skeleton.bones
+  const sourceByName = new Map(sourceBones.map(b => [b.name, b]))
+
+  targetMesh.skeleton.pose()
+  targetMesh.updateMatrixWorld(true)
+
+  const targetRestWorld = new Map()
+  for (const b of targetBones) targetRestWorld.set(b.name, b.getWorldQuaternion(new THREE.Quaternion()))
+
+  // The rig's toe joints sit at sole height; use them to keep at least one
+  // foot planted after the retarget, which otherwise floats on deep bends.
+  const feet = ['ball_l', 'ball_r'].map(n => targetByName.get(n)).filter(Boolean)
+  const groundY = Math.min(...feet.map(b => b.getWorldPosition(new THREE.Vector3()).y))
+
+  const sourceRest = new Map()
+  const sourceChild = new Map()
+  const targetChild = new Map()
+  const sourceDir = new Map()
+  const targetDir = new Map()
+  for (const [to, from] of Object.entries(names)) {
+    const sb = sourceByName.get(from)
+    const tb = targetByName.get(to)
+    if (!sb || !tb) continue
+    sourceRest.set(to, sb.getWorldQuaternion(new THREE.Quaternion()))
+    const sc = sb.children.find(c => c.isBone)
+    const tc = tb.children.find(c => c.isBone)
+    if (!sc || !tc) continue
+    sourceChild.set(to, sc)
+    targetChild.set(to, tc)
+    sourceDir.set(to, sc.getWorldPosition(new THREE.Vector3()).sub(sb.getWorldPosition(new THREE.Vector3())).normalize())
+    targetDir.set(to, tc.getWorldPosition(new THREE.Vector3()).sub(tb.getWorldPosition(new THREE.Vector3())).normalize())
+  }
+
+  const sourceRoot = sourceBones[0]
+  const sourceHips = sourceByName.get('Hips')
+  const pelvis = targetByName.get('pelvis')
+  const pelvisRest = pelvis.position.clone()
+  const pelvisParentQ = pelvis.parent.getWorldQuaternion(new THREE.Quaternion())
+
+  const mixer = new THREE.AnimationMixer(sourceRoot)
+  mixer.clipAction(bvh.clip).play()
+  mixer.setTime(start)
+  sourceRoot.updateMatrixWorld(true)
+  const hips0 = sourceHips.getWorldPosition(new THREE.Vector3())
+  const scale = hips0.y ? pelvisRest.y / hips0.y : 1
+
+  const count = Math.max(1, Math.round((end - start) * fps))
+  const times = new Float32Array(count + 1)
+  const quats = new Map()
+  for (const to of Object.keys(names)) quats.set(to, new Float32Array((count + 1) * 4))
+  const pos = new Float32Array((count + 1) * 3)
+
+  const parentName = new Map()
+  for (const b of targetBones) parentName.set(b.name, b.parent?.isBone ? b.parent.name : null)
+
+  const v = new THREE.Vector3()
+  const va = new THREE.Vector3()
+  const vb = new THREE.Vector3()
+  const qa = new THREE.Quaternion()
+  const qd = new THREE.Quaternion()
+
+  for (let i = 0; i <= count; i++) {
+    const t = start + (i / count) * (end - start)
+    times[i] = i / fps
+    mixer.setTime(t)
+    sourceRoot.updateMatrixWorld(true)
+
+    const world = new Map()
+    for (const b of targetBones) {
+      const to = b.name
+      const from = names[to]
+      const pn = parentName.get(to)
+      const parentQ = pn
+        ? world.get(pn)
+        : b.parent?.isBone
+          ? b.parent.getWorldQuaternion(new THREE.Quaternion())
+          : targetMesh.getWorldQuaternion(new THREE.Quaternion())
+
+      if (from && sourceByName.has(from)) {
+        const sb = sourceByName.get(from)
+        let qw
+        if (sourceDir.has(to)) {
+          sb.getWorldPosition(va)
+          sourceChild.get(to).getWorldPosition(vb)
+          vb.sub(va).normalize()
+          qw = new THREE.Quaternion().setFromUnitVectors(targetDir.get(to), vb).multiply(targetRestWorld.get(to))
+        } else {
+          sb.getWorldQuaternion(qa)
+          qd.copy(qa).multiply(sourceRest.get(to).clone().invert())
+          qw = qd.clone().multiply(targetRestWorld.get(to))
+        }
+        world.set(to, qw)
+        b.quaternion.copy(parentQ.clone().invert().multiply(qw)).normalize()
+        quats.get(to).set([b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], i * 4)
+      } else {
+        world.set(to, parentQ.clone().multiply(b.quaternion))
+      }
+    }
+
+    if (sourceHips && pelvis) {
+      sourceHips.getWorldPosition(v)
+      const lift = (v.y - hips0.y) * scale
+      const local = new THREE.Vector3(0, lift, 0).applyQuaternion(pelvisParentQ.clone().invert())
+      pelvis.position.copy(pelvisRest).add(local)
+
+      if (feet.length) {
+        targetMesh.updateMatrixWorld(true)
+        const lowest = Math.min(...feet.map(b => b.getWorldPosition(v).y))
+        const drop = groundY - lowest
+        if (Number.isFinite(drop)) {
+          pelvis.position.add(new THREE.Vector3(0, drop, 0).applyQuaternion(pelvisParentQ.clone().invert()))
+        }
+      }
+      pelvis.position.toArray(pos, i * 3)
+    }
+  }
+
+  const tracks = []
+  for (const [to, values] of quats) {
+    if (targetByName.has(to)) tracks.push(new THREE.QuaternionKeyframeTrack(to + '.quaternion', times, values))
+  }
+  tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', times, pos))
+  return new THREE.AnimationClip('bvhClip', -1, tracks)
+}
+
 function prepare(id) {
   const entry = clipConfig(id)
   if (!entry) throw new Error(`unknown clip ${id}`)
-  const found = gltf.animations.find(a => a.name === entry.action)
+  const found = clips.find(a => a.name === entry.action)
   if (!found) throw new Error(`no action ${entry.action}`)
 
   if (action) action.stop()
-  clip = found
+  clip = found.clone()
+  if (entry.lockRoot) {
+    const root = clip.tracks.find(t => t.name === 'root.position')
+    if (root) {
+      for (let i = 0; i < root.values.length; i += 3) {
+        root.values[i] = 0
+        root.values[i + 2] = 0
+      }
+    }
+  }
   action = mixer.clipAction(clip)
   action.reset()
   action.play()
 
-  const start = (entry.start ?? 0) * clip.duration
-  const end = (entry.end ?? 1) * clip.duration
+  const start = entry.startSec ?? (entry.start ?? 0) * clip.duration
+  const end = entry.endSec ?? (entry.end ?? 1) * clip.duration
   bounds = collectBounds(entry, start, end)
   frameCamera(entry, bounds.box, bounds.pts)
 
@@ -251,9 +432,10 @@ function setTheme(next) {
 async function init() {
   const cfg = await fetch('/tools/anim3d/clips.json').then(r => r.json())
   config = cfg.clips
-  const loader = new GLTFLoader()
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   gltf = await loader.loadAsync('/' + cfg.glb)
   scene.add(gltf.scene)
+  clips = [...gltf.animations]
 
   gltf.scene.traverse(obj => {
     if (obj.isSkinnedMesh) {
@@ -264,6 +446,33 @@ async function init() {
     }
   })
   if (!skeleton) throw new Error('no skinned mesh in glb')
+
+  for (const extra of extras) {
+    if (extra.kind === 'glb') {
+      const donor = await loader.loadAsync(servePath(extra.path))
+      clips.push(...donor.animations)
+    } else if (extra.kind === 'bvh') {
+      const bvh = await new BVHLoader().loadAsync(servePath(extra.path))
+      const retargeted = retargetBvh(bvh, skinned, BONE_MAP, { fps: 30 })
+      retargeted.name = extra.name || 'bvhClip'
+      clips.push(retargeted)
+    }
+  }
+
+  if (donorPath) {
+    const donor = await loader.loadAsync(servePath(donorPath))
+    clips.push(...donor.animations)
+  }
+
+  if (bvhPath) {
+    const bvh = await new BVHLoader().loadAsync(servePath(bvhPath))
+    clips.push(retargetBvh(bvh, skinned, BONE_MAP, { fps: 30 }))
+  }
+
+  // Some 100STYLE exports capitalise the head bone only; our rig is lowercase.
+  for (const c of clips) {
+    for (const track of c.tracks) track.name = track.name.replace(/^Head\./, 'head.')
+  }
 
   hull = skinned.clone()
   hull.material = hullMat
@@ -278,11 +487,37 @@ async function init() {
     ready: true,
     width: W,
     height: H,
-    list: () => gltf.animations.map(a => ({ name: a.name, duration: a.duration })),
+    list: () => clips.map(a => ({ name: a.name, duration: a.duration, tracks: a.tracks.length })),
     prepare,
     time,
     setTheme,
     current: () => current,
+    scan: (name, fps = 2) => {
+      const found = clips.find(a => a.name === name)
+      if (!found) throw new Error(`no action ${name}`)
+      if (action) action.stop()
+      const scanAction = mixer.clipAction(found)
+      scanAction.reset().play()
+      const names = ['root', 'pelvis', 'head', 'calf_l', 'calf_r', 'ball_l', 'ball_r', 'hand_l', 'hand_r']
+      const bones = {}
+      for (const n of names) bones[n] = skeleton.bones.find(b => b.name === n)
+      const rows = []
+      const count = Math.floor(found.duration * fps)
+      for (let i = 0; i <= count; i++) {
+        const t = Math.min(i / fps, found.duration)
+        mixer.setTime(t)
+        scene.updateMatrixWorld(true)
+        skeleton.update()
+        const row = { t: +t.toFixed(3) }
+        for (const n of names) {
+          const b = bones[n]
+          row[n] = b ? b.getWorldPosition(new V()).toArray().map(v => +v.toFixed(3)) : null
+        }
+        rows.push(row)
+      }
+      scanAction.stop()
+      return rows
+    },
     probe: (id, times) => {
       prepare(id)
       const names = ['root', 'pelvis', 'head', 'ball_l']
@@ -303,7 +538,7 @@ async function init() {
       return rows
     },
     debug: name => {
-      const found = gltf.animations.find(a => a.name === name)
+      const found = clips.find(a => a.name === name)
       mixer.setTime(0)
       scene.updateMatrixWorld(true)
       skeleton.update()

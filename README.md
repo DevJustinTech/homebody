@@ -4,12 +4,12 @@
 
 A free, local-first training library for the room you already have. No gym, no equipment shopping, no account, no audience. Just a floor, a wall, a chair, and a plan.
 
-homebody is an original project: every exercise and program here was written for this app, and every animation is either hand-drawn on its SVG rig or rendered from CC0 motion. It is not a fork of openGym, does not use openGym's media, and is not affiliated with it. openGym was the inspiration — proof that a generous, well-organised exercise catalogue can be a public good. homebody takes that idea and points it at the smallest possible gym: home.
+homebody is an original project: every exercise and program here was written for this app, and every animation is either hand-drawn on its SVG rig or rendered from openly licensed mocap (CC0, or CC BY with credit). It is not a fork of openGym, does not use openGym's media, and is not affiliated with it. openGym was the inspiration — proof that a generous, well-organised exercise catalogue can be a public good. homebody takes that idea and points it at the smallest possible gym: home.
 
 ## What is inside
 
 - **125 exercises** across warm-up, strength, core, cardio, mobility and balance.
-- **72 hand-authored movement animations** drawn with a small SVG body rig, plus **baked 3D demonstrations** for four base movements (CC0 motion, rendered at build time — no copied media).
+- **72 hand-authored movement animations** drawn with a small SVG body rig, plus **baked 3D demonstrations** for nine base movements (CC0 and CC BY mocap, rendered at build time — no copied media).
 - **11 programs / 42 guided sessions**, from a four-session First Steps introduction to focused upper-body, lower-body, core, mobility, desk, quiet-apartment and travel plans.
 - **6 quick sessions** of ten minutes or less for days when a program is too much to think about.
 - **A guided player** with work and rest timers, sets, pause, skip, +10 seconds, keyboard controls and optional sound cues.
@@ -143,7 +143,7 @@ Everything is stored under one `localStorage` key: `homebody.v1`. It contains se
 - Inspired by [openGym](https://github.com/DuarteSantos8/openGym). No openGym code, catalogue data or exercise media is used here. openGym's exercise media is licensed only for openGym and is deliberately not copied into this project.
 - Typefaces: [Fraunces](https://github.com/undercasetype/Fraunces) and [Manrope](https://github.com/sharanda/manrope), both under the SIL Open Font License.
 - Icons: [Phosphor Icons](https://phosphoricons.com), MIT.
-- 3D motion: [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) human animation pack (a retarget of the Quaternius Universal Animation Library), CC0-1.0. Rendered with [three.js](https://threejs.org), MIT, at build time; see `tools/anim3d/`.
+- 3D motion: [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) human animation pack (a retarget of the Quaternius Universal Animation Library), CC0-1.0. Squat and side bend from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) (free for all uses with citation). March, high knees and lunge from [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason, CC BY 4.0; GLB retarget by [CodePawl](https://huggingface.co/datasets/codepawl/100style-glb), rig by [Quaternius](https://quaternius.com/). Rendered with [three.js](https://threejs.org), MIT, at build time; see `tools/anim3d/`.
 - Built with [React](https://react.dev) and [Vite](https://vite.dev).
 
 ## License

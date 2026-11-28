@@ -9,7 +9,18 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 IDS=$(node -e "const c=require('./tools/anim3d/clips.json'); console.log(c.clips.map(x=>x.id).join(','))")
-OUT=.cache/anim3d
+OUT=.cache/anim3d/frames
+
+# Keep .cache/anim3d/donors: those are downloaded source clips, not build output.
+node -e '
+  const c = require("./tools/anim3d/clips.json")
+  console.log([...new Set(c.clips.flatMap(x => [x.donor, x.bvh]).filter(Boolean))].join("\n"))
+' | while read -r path; do
+  [ -z "$path" ] || [ -f "$path" ] || {
+    echo "missing $path — run tools/anim3d/fetch-donors.sh" >&2
+    exit 1
+  }
+done
 
 rm -rf "$OUT"
 node tools/anim3d/render.mjs --clips "$IDS" --all --w 800 --h 600 --theme both --out "$OUT"

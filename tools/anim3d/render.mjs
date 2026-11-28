@@ -1,18 +1,18 @@
-// Render frames (or contact sheets) from the vendored CC0 rig with headless
-// Brave. Usage:
+// Render frames (or contact sheets) from the vendored CC0 rig and the open
+// mocap donors with headless Brave. Usage:
 //
-//   node tools/anim3d/render.mjs --clips pushup --frames 8 --size 600 \
+//   node tools/anim3d/render.mjs --clips pushup --frames 8 --w 800 --h 600 \
 //     --out tools/anim3d/out/contact
 //
 //   node tools/anim3d/render.mjs --clips pushup,jumpingJack --all \
-//     --size 960 --theme light --out tools/anim3d/frames
+//     --w 800 --h 600 --theme light --out tools/anim3d/frames
 //
 // `--all` renders every frame the clip config asks for (fps x trimmed
 // duration); otherwise `--frames N` samples N evenly spaced stills.
 import { createServer } from 'node:http'
-import { mkdir, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
-import { extname, join, normalize, resolve } from 'node:path'
+import { basename, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
 
@@ -82,6 +82,35 @@ const outDir = resolve(ROOT, args.out || 'tools/anim3d/out/frames')
 const all = Boolean(args.all)
 const stills = Number(args.frames || 8)
 
+// Clips may name an external donor (a CC BY mocap GLB or BVH) that lives in
+// .cache/anim3d/donors. Load each one once and retarget external BVHs.
+const clipConfig = JSON.parse(await readFile(join(ROOT, 'tools/anim3d/clips.json'), 'utf8'))
+const extras = []
+const seenExtra = new Set()
+for (const id of ids) {
+  const entry = clipConfig.clips.find(c => c.id === id)
+  if (!entry) continue
+  if (entry.donor) {
+    const key = `glb:${entry.donor}`
+    if (!seenExtra.has(key)) {
+      seenExtra.add(key)
+      extras.push({ kind: 'glb', path: entry.donor })
+    }
+  }
+  if (entry.bvh) {
+    const key = `bvh:${entry.bvh}`
+    if (!seenExtra.has(key)) {
+      seenExtra.add(key)
+      extras.push({
+        kind: 'bvh',
+        path: entry.bvh,
+        name: entry.action?.startsWith('bvh:') ? entry.action : `bvh:${basename(entry.bvh, '.bvh')}`,
+      })
+    }
+  }
+}
+const extrasParam = extras.length ? `&extras=${encodeURIComponent(JSON.stringify(extras))}` : ''
+
 const brave = process.env.BRAVE || '/usr/bin/brave'
 const { server, port } = await serve()
 
@@ -112,16 +141,35 @@ try {
   })
   page.on('pageerror', err => console.error('[page error]', err.message))
 
-  await page.goto(`http://127.0.0.1:${port}/tools/anim3d/viewer.html?w=${width}&h=${height}`, {
-    waitUntil: 'networkidle0',
-    timeout: 120000,
-  })
+  const donor = args.donor ? `&donor=${encodeURIComponent(args.donor)}` : ''
+  const bvh = args.bvh ? `&bvh=${encodeURIComponent(args.bvh)}` : ''
+  await page.goto(
+    `http://127.0.0.1:${port}/tools/anim3d/viewer.html?w=${width}&h=${height}${donor}${bvh}${extrasParam}`,
+    {
+      waitUntil: 'networkidle0',
+      timeout: 120000,
+    },
+  )
   await page.waitForFunction('window.anim3d && (window.anim3d.ready || window.anim3d.error)', { timeout: 120000 })
   const boot = await page.evaluate(() => window.anim3d.error || null)
   if (boot) throw new Error(boot)
 
   const available = await page.evaluate(() => window.anim3d.list())
+  if (args.list) {
+    console.log(JSON.stringify(available, null, 2))
+    await browser.close()
+    server.close()
+    process.exit(0)
+  }
   console.log(`glb has ${available.length} actions`)
+
+  if (args.scan) {
+    const rows = await page.evaluate((name, fps) => window.anim3d.scan(name, fps), args.scan, Number(args.hz || 2))
+    console.log(JSON.stringify(rows, null, 2))
+    await browser.close()
+    server.close()
+    process.exit(0)
+  }
 
   if (args.probe) {
     const rows = await page.evaluate((id, times) => window.anim3d.probe(id, times), args.probe, [0, 0.3, 0.6, 0.9, 1.2])

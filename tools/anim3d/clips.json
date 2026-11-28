@@ -37,6 +37,69 @@
       "margin": 1.24,
       "shadow": true,
       "still": 0.5
+    },
+    {
+      "id": "squat",
+      "action": "bvh:13_29",
+      "bvh": ".cache/anim3d/donors/13_29.bvh",
+      "yaw": 90,
+      "pitch": 6,
+      "margin": 1.22,
+      "shadow": true,
+      "startSec": 31.7,
+      "endSec": 34.8,
+      "still": 0.5
+    },
+    {
+      "id": "sideBend",
+      "action": "bvh:13_29",
+      "bvh": ".cache/anim3d/donors/13_29.bvh",
+      "yaw": 0,
+      "pitch": 6,
+      "margin": 1.22,
+      "shadow": true,
+      "startSec": 16.0,
+      "endSec": 20.25,
+      "still": 0.4
+    },
+    {
+      "id": "march",
+      "action": "March_FW",
+      "donor": ".cache/anim3d/donors/March_FW.glb",
+      "yaw": 35,
+      "pitch": 8,
+      "margin": 1.22,
+      "shadow": true,
+      "startSec": 5.0,
+      "endSec": 6.1,
+      "lockRoot": true,
+      "still": 0.64
+    },
+    {
+      "id": "highKnees",
+      "action": "HighKnees_FW",
+      "donor": ".cache/anim3d/donors/HighKnees_FW.glb",
+      "yaw": 90,
+      "pitch": 8,
+      "margin": 1.22,
+      "shadow": true,
+      "startSec": 44.0,
+      "endSec": 45.5,
+      "lockRoot": true,
+      "still": 0.45
+    },
+    {
+      "id": "lunge",
+      "action": "Lunge_FW",
+      "donor": ".cache/anim3d/donors/Lunge_FW.glb",
+      "yaw": 90,
+      "pitch": 8,
+      "margin": 1.22,
+      "shadow": true,
+      "startSec": 4.2,
+      "endSec": 6.7,
+      "lockRoot": true,
+      "still": 0.38
     }
   ]
 }

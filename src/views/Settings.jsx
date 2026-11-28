@@ -199,8 +199,15 @@ export default function Settings() {
           </div>
           <p className="settings-note">
             <Info size={16} /> homebody is a free, local-first exercise library for
-            people training at home. All figures are original SVG animations drawn
-            joint by joint. No exercise media is copied from another product.
+            people training at home. Most figures are original SVG animations drawn
+            joint by joint; a few use baked 3D demonstrations rendered from openly
+            licensed motion. No exercise media is copied from another product.
+          </p>
+          <p className="settings-note">
+            3D motion: Mesh2Motion / Quaternius (CC0), 100STYLE by Ian Mason with
+            GLB retarget by CodePawl (CC BY 4.0), and the CMU Graphics Lab Motion
+            Capture Database. The app ships only its own WebP renders, never the
+            donor meshes. Full credits are in the project README.
           </p>
           <p className="settings-note">
             No account. No analytics. No ads. If you find a cue that could be
