@@ -12,8 +12,11 @@ homebody is an original project: every exercise and program here was written for
 - **72 hand-authored movement animations** drawn with a small SVG body rig, plus **baked 3D demonstrations** for nine base movements (CC0 and CC BY mocap, rendered at build time — no copied media).
 - **11 programs / 42 guided sessions**, from a four-session First Steps introduction to focused upper-body, lower-body, core, mobility, desk, quiet-apartment and travel plans.
 - **6 quick sessions** of ten minutes or less for days when a program is too much to think about.
-- **A guided player** with work and rest timers, sets, pause, skip, +10 seconds, keyboard controls and optional sound cues.
-- **Progress without scoring**: sessions finished, minutes moved, a simple streak, saved exercises and a local history.
+- **A weekly plan and routine builder** — save reusable sessions, give them weekdays, and start the day without deciding what to do.
+- **A guided player** with work and rest timers, sets, pause, skip, +10 seconds, keyboard controls, optional sound cues, and per-set reps or added load.
+- **A training log that stays useful**: per-exercise history, personal bests, a front/back muscle map, a twenty-week heatmap, muscle balance and bodyweight.
+- **Progress without scoring**: sessions finished, minutes moved, a simple streak and saved exercises.
+- **Your data, in and out**: one JSON export/import, stored locally.
 - **Works offline** once installed as a PWA. Your data never leaves the device.
 - **No tracking, no accounts, no ads, no upload.**
 
@@ -48,13 +51,14 @@ The service worker is registered only in a production build, so use `npm run pre
 
 ## Using the app
 
-- **Library** — search by name, body part, equipment, level, impact, space or quietness. Filters combine.
-- **Exercise detail** — setup, movement, breathing, cues, common mistakes, easier and harder variations, and the animated figure.
+- **Library** — search by name, body part, equipment, level, impact, space or quietness, or tap a muscle on the front/back body map. Filters combine.
+- **Exercise detail** — setup, movement, breathing, cues, common mistakes, easier and harder variations, the animated figure, a muscle map, your set history and a shortcut to add it to a routine.
+- **Plan** — build reusable routines with sets, targets and rest; give each weekday a routine; see today's session, the next one and the week's finished work.
 - **Programs** — structured plans with a session list and total time. Each session opens in the player.
 - **Quick sessions** — short plans of ten minutes or less on the home page, for mornings, desk breaks, quiet floors and travel.
-- **Player** — the timer starts automatically. Space pauses, `→` skips a set, `←` goes back. `+10s` adds time. Ending early asks first and does not log a partial session.
-- **Progress** — finished sessions, minutes, streak, this week's chart and a removable history. Saved exercises live here too.
-- **Settings** — light/dark/system theme, sound cues, reduce-animation, your name, export or clear your local workout history, and install help.
+- **Player** — the timer starts automatically. Log the reps or load you actually did, or leave the target in place. Space pauses, `→` skips a set, `←` goes back. `+10s` adds time. Ending early asks first and does not log a partial session.
+- **Progress** — finished sessions, minutes, streak, this week's chart, a twenty-week heatmap, muscle balance, bodyweight, personal bests and a removable history. Saved exercises live here too.
+- **Settings** — light/dark/system theme, sound cues, reduce-animation, your name, JSON export/import, clear history, and install help.
 - **Install** — in a supported browser, use the install option in the address bar or share menu. The app then opens standalone and works offline.
 
 ## Project structure
@@ -63,6 +67,7 @@ The service worker is registered only in a production build, so use `npm run pre
 src/
   data/
     exercises.js     125 exercises and their cues, timings and filters
+    muscles.js       focus labels mapped to weighted muscle credits
     programs.js      11 programs, 42 sessions, duration helpers
     quick.js         6 ten-minute sessions
   rig/
@@ -70,15 +75,16 @@ src/
     patterns.js      72 named movement patterns and their keyframes
     Figure.jsx       SVG renderer (body, props, ground)
     ExerciseFigure.jsx  animation loop, in-view handling, reduced-motion freeze
-    ClipFigure.jsx    animated-WebP renderer for the four baked 3D clips
+    ClipFigure.jsx    animated-WebP renderer for the baked 3D clips
     clips.js          which exercises have a 3D clip
   lib/
     router.jsx       tiny hash router
-    store.js         localStorage state, logs, stats, export/clear
+    store.js         localStorage state, routines, week plan, logs, bodyweight
+    stats.js         week, heatmap, muscle, history and personal-best helpers
     sound.js         synthesised cues (no audio files)
     motion.js        motion preference context
-  components/        nav, exercise card, program card
-  views/             home, library, detail, programs, player, progress, settings
+  components/        nav, exercise card, program card, front/back body map
+  views/             home, plan, routine editor, library, detail, programs, player, progress, settings
   dev/Gallery.jsx    animation study, not part of the production routes
 public/
   manifest.webmanifest, sw.js, icons
@@ -129,7 +135,7 @@ Run `npm run check` to validate exercise IDs, animation patterns, program refere
 
 ## Privacy
 
-Everything is stored under one `localStorage` key: `homebody.v1`. It contains settings, profile name, favourites, recent exercises and workout logs. There is no server, no analytics and no third-party request at runtime. Fonts and icons are bundled. Export your history as JSON or clear it in **Settings → Your data**.
+Everything is stored under one `localStorage` key: `homebody.v2`. It contains settings, profile name, favourites, recent exercises, routines, the weekday plan, workout logs with per-set entries and bodyweight entries. A `homebody.v1` store from an older build is migrated on first load. There is no server, no analytics and no third-party request at runtime. Fonts and icons are bundled. Export or import the whole store as JSON, or clear the workout history, in **Settings → Your data**.
 
 ## Accessibility
 

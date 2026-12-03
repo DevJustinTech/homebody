@@ -18,6 +18,17 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [x] PWA manifest, icons, offline service worker and install support.
 - [x] Data integrity check (`npm run check`), README and AGPL-3.0 license.
 
+## Shipped since 0.1.0 — the training loop
+
+- [x] Reusable routines with sets, targets, rest and ordering, saved on this device.
+- [x] A weekday plan that shows today's session, the next one and the week's progress.
+- [x] Per-set logging in the player: actual reps, timed sets and added load.
+- [x] Per-exercise history, last-time target hints and personal bests.
+- [x] A front/back body map built from the existing focus labels, used in the library filter, routine preview, exercise detail and progress.
+- [x] Twenty-week activity heatmap, muscle balance and bodyweight tracking with a chart.
+- [x] JSON import to match the existing export, with migration from the v1 store.
+- [x] A Plan entry in the navigation and a today panel on Home.
+
 ## Next
 
 ### 0.2 — deepen the library
@@ -28,15 +39,17 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [x] Broaden 3D coverage with open mocap: squat and side bend from CMU, plus march, high knees and lunge from 100STYLE (CC BY 4.0). The SVG rig stays the fallback for every other pattern.
 - [ ] Add a few seated, pregnancy-friendly and low-mobility options with clear caveats.
 - [ ] Review every timing and cue with a second pass for safety and clarity.
-- [ ] Add a simple body-map filter (front/back, tap a region) on top of the existing focus filter.
+- [x] Add a simple body-map filter (front/back, tap a region) on top of the existing focus filter.
 
 ### 0.3 — better guidance
 
+- [ ] Add custom exercises, with a short form for name, focus, equipment and target, and make them work everywhere an exercise does.
+- [ ] Let a routine remember the last load and suggest a target for the next set.
 - [ ] Let a program remember the next unfinished session on this device.
 - [ ] Add an optional rest-day suggestion between program sessions.
 - [ ] Add a "what should I do today?" entry point based on time, energy and equipment.
 - [ ] Add print/PDF-friendly session sheets for people who prefer paper.
-- [ ] Add data import to match the existing JSON export.
+- [ ] Make week start and bodyweight units configurable.
 
 ### 0.4 — sharing and reach
 
@@ -48,10 +61,11 @@ A complete, free home-training library for people who do not have a gym. The ani
 ## Known gaps
 
 - 125 exercises is a strong start, not openGym-scale catalogue coverage. Expand with care; do not pad the list with near-duplicates.
-- Settings can export and clear history, but cannot import a previous export yet.
+- The training loop covers routines, logging and progress, but custom exercises are not editable yet; the store reserves a place for them.
+- The bodyweight chart shows the latest twelve entries, not a smoothed trend or a goal.
 - The service worker uses a single cache name; bump it when changing the caching strategy.
-- `npm run lint` still reports dev-only fast-refresh warnings and one intentional timer `setState` warning. Build and data checks pass.
-- There is no automated browser test suite in the repository yet; the player and PWA have been checked with Playwright manually.
+- `npm run lint` still reports dev-only fast-refresh warnings and two intentional player state-sync effects. Build and data checks pass.
+- There is no automated browser test suite in the repository yet; the player, planner and PWA have been checked with Puppeteer manually.
 - The 3D lane covers 15 of 125 exercises (nine patterns). Animated WebP keeps transparency but costs 130 KB–1.3 MB per loop per theme; the format needs revisiting before coverage grows.
 
 ## Guardrails
