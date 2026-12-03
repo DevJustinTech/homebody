@@ -1,39 +1,66 @@
 // Local-first state. Everything lives in one localStorage key, so the app keeps
 // working offline and there is nothing to sign up for.
+//
+// v2 adds the training loop: your own routines, a weekday plan, per-set workout
+// entries and bodyweight. A v1 store is migrated on first load.
 
 import { useSyncExternalStore } from 'react'
+import { dayKey } from './stats.js'
 
-const KEY = 'homebody.v1'
+const KEY = 'homebody.v2'
+const LEGACY_KEY = 'homebody.v1'
 
 const defaults = {
+  version: 2,
   settings: {
     theme: 'system',
     sound: true,
     reduceMotion: false,
+    units: 'metric',
   },
   profile: { name: '' },
   favorites: [],
   recent: [],
+  routines: [],
+  weekPlan: {},
   logs: [],
+  bodyweight: [],
+  customExercises: [],
+}
+
+function normalize(parsed) {
+  return {
+    ...defaults,
+    ...parsed,
+    version: 2,
+    settings: { ...defaults.settings, ...(parsed.settings || {}) },
+    profile: { ...defaults.profile, ...(parsed.profile || {}) },
+    favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+    recent: Array.isArray(parsed.recent) ? parsed.recent : [],
+    routines: Array.isArray(parsed.routines) ? parsed.routines : [],
+    weekPlan:
+      parsed.weekPlan && typeof parsed.weekPlan === 'object' ? parsed.weekPlan : {},
+    logs: Array.isArray(parsed.logs)
+      ? parsed.logs.map(log => ({
+          ...log,
+          entries: Array.isArray(log.entries) ? log.entries : [],
+        }))
+      : [],
+    bodyweight: Array.isArray(parsed.bodyweight) ? parsed.bodyweight : [],
+    customExercises: Array.isArray(parsed.customExercises) ? parsed.customExercises : [],
+  }
 }
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return defaults
-    const parsed = JSON.parse(raw)
-    return {
-      ...defaults,
-      ...parsed,
-      settings: { ...defaults.settings, ...parsed.settings },
-      profile: { ...defaults.profile, ...parsed.profile },
-      favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-      recent: Array.isArray(parsed.recent) ? parsed.recent : [],
-      logs: Array.isArray(parsed.logs) ? parsed.logs : [],
-    }
+    if (raw) return normalize(JSON.parse(raw))
+    const legacy = localStorage.getItem(LEGACY_KEY)
+    if (legacy) return normalize(JSON.parse(legacy))
   } catch {
-    return defaults
+    // A broken or blocked store should not stop the app from opening.
   }
+  return normalize(defaults)
 }
 
 let state = load()
@@ -96,6 +123,7 @@ export function logWorkout(entry) {
     id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     date: new Date().toISOString(),
     ...entry,
+    entries: Array.isArray(entry.entries) ? entry.entries : [],
   }
   update(s => ({ ...s, logs: [log, ...s.logs].slice(0, 300) }))
   return log
@@ -109,46 +137,121 @@ export function clearHistory() {
   update(s => ({ ...s, logs: [] }))
 }
 
+export function saveRoutine(input) {
+  const now = new Date().toISOString()
+  const routine = {
+    ...input,
+    id: input.id || `routine-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: input.createdAt || now,
+    updatedAt: now,
+  }
+  update(s => {
+    const exists = s.routines.some(item => item.id === routine.id)
+    return {
+      ...s,
+      routines: exists
+        ? s.routines.map(item => (item.id === routine.id ? routine : item))
+        : [routine, ...s.routines],
+    }
+  })
+  return routine
+}
+
+export function deleteRoutine(id) {
+  update(s => ({
+    ...s,
+    routines: s.routines.filter(routine => routine.id !== id),
+    weekPlan: Object.fromEntries(
+      Object.entries(s.weekPlan).filter(([, routineId]) => routineId !== id),
+    ),
+  }))
+}
+
+export function addExerciseToRoutine(routineId, exercise) {
+  update(s => ({
+    ...s,
+    routines: s.routines.map(routine =>
+      routine.id === routineId
+        ? {
+            ...routine,
+            exercises: [
+              ...routine.exercises,
+              {
+                id: exercise.id,
+                sets: exercise.sets,
+                reps: exercise.reps,
+                work: exercise.work,
+                rest: exercise.rest,
+              },
+            ],
+            updatedAt: new Date().toISOString(),
+          }
+        : routine,
+    ),
+  }))
+}
+
+export function setWeekDay(day, routineId) {
+  update(s => {
+    const weekPlan = { ...s.weekPlan }
+    if (routineId) weekPlan[day] = routineId
+    else delete weekPlan[day]
+    return { ...s, weekPlan }
+  })
+}
+
+export function replaceWeekPlan(plan) {
+  update(s => ({ ...s, weekPlan: { ...plan } }))
+}
+
+export function logBodyweight(kg, date = new Date().toISOString()) {
+  const value = Number(kg)
+  if (!Number.isFinite(value) || value <= 0) return null
+  const key = dayKey(date)
+  const entry = {
+    id: `bw-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    date,
+    kg: value,
+  }
+  update(s => {
+    const rest = s.bodyweight.filter(item => dayKey(item.date) !== key)
+    return {
+      ...s,
+      bodyweight: [entry, ...rest].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+      ),
+    }
+  })
+  return entry
+}
+
+export function removeBodyweight(id) {
+  update(s => ({
+    ...s,
+    bodyweight: s.bodyweight.filter(item => item.id !== id),
+  }))
+}
+
 export function exportData() {
   return JSON.stringify(state, null, 2)
 }
 
-export function dayKey(value) {
-  const d = new Date(value)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${day}`
-}
-
-export function statsFrom(logs) {
-  const totalMinutes = logs.reduce((n, log) => n + (log.minutes || 0), 0)
-  const today = new Date()
-  const days = new Set(logs.map(log => dayKey(log.date)))
-
-  let streak = 0
-  const cursor = new Date(today)
-  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1)
-  while (days.has(dayKey(cursor))) {
-    streak += 1
-    cursor.setDate(cursor.getDate() - 1)
-  }
-
-  const week = []
-  for (let i = 6; i >= 0; i -= 1) {
-    const d = new Date(today)
-    d.setDate(d.getDate() - i)
-    const key = dayKey(d)
-    const minutes = logs
-      .filter(log => dayKey(log.date) === key)
-      .reduce((n, log) => n + (log.minutes || 0), 0)
-    week.push({ key, label: d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2), minutes })
-  }
-
-  return {
-    workouts: logs.length,
-    totalMinutes,
-    streak,
-    week,
-    weekMinutes: week.reduce((n, day) => n + day.minutes, 0),
-  }
+export function importData(raw) {
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+  const looksLikeHomebody = [
+    'version',
+    'settings',
+    'profile',
+    'favorites',
+    'recent',
+    'routines',
+    'weekPlan',
+    'logs',
+    'bodyweight',
+    'customExercises',
+  ].some(key => key in parsed)
+  if (!looksLikeHomebody) return false
+  update(() => normalize(parsed))
+  return true
 }

@@ -10,6 +10,7 @@ import {
 } from '../src/data/exercises.js'
 import { programs, sessionExercises } from '../src/data/programs.js'
 import { quickSessions } from '../src/data/quick.js'
+import { musclesFor } from '../src/data/muscles.js'
 import { patterns } from '../src/rig/patterns.js'
 import { CLIP_PATTERNS } from '../src/rig/clips.js'
 import { access } from 'node:fs/promises'
@@ -98,6 +99,19 @@ for (const session of quickSessions) {
 }
 
 const usedPatterns = new Set(exercises.map(exercise => exercise.anim?.pattern || exercise.pattern))
+
+// The body map derives every muscle from the focus labels. A label without a
+// mapping would leave an exercise invisible on the map and advanced stats.
+for (const area of FOCUS_AREAS) {
+  if (Object.keys(musclesFor({ focus: [area] })).length === 0) {
+    fail(`focus area "${area}" has no muscle mapping`)
+  }
+}
+for (const exercise of exercises) {
+  if (Object.keys(musclesFor(exercise)).length === 0) {
+    fail(`exercise "${exercise.id}" maps to no muscles`)
+  }
+}
 
 // Every advertised 3D clip must exist in both themes, with a still.
 for (const id of CLIP_PATTERNS) {

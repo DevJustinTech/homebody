@@ -1,8 +1,35 @@
-import { ChartLineUp, Clock, Flame, Heart, Trash } from '@phosphor-icons/react'
+import { useState } from 'react'
+import {
+  ChartLineUp,
+  Clock,
+  Flame,
+  Heart,
+  Plus,
+  Scales,
+  Trash,
+  Trophy,
+} from '@phosphor-icons/react'
+import BodyMap, { MuscleLegend } from '../components/BodyMap.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import { exerciseById } from '../data/exercises.js'
+import { muscleLabel } from '../data/muscles.js'
 import { Link } from '../lib/router.jsx'
-import { removeLog, statsFrom, useStore } from '../lib/store.js'
+import {
+  dayStreak,
+  formatSet,
+  heatLevel,
+  heatmapWeeks,
+  muscleVolume,
+  personalBests,
+  totalMinutes,
+  weekSummary,
+} from '../lib/stats.js'
+import {
+  logBodyweight,
+  removeBodyweight,
+  removeLog,
+  useStore,
+} from '../lib/store.js'
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString(undefined, {
@@ -19,12 +46,66 @@ function formatTime(value) {
   })
 }
 
+function WeightChart({ entries }) {
+  const points = entries.slice(0, 12).reverse()
+  if (points.length === 0) return null
+  const values = points.map(entry => entry.kg)
+  const min = Math.min(...values) - 1
+  const max = Math.max(...values) + 1
+  const width = 320
+  const height = 120
+  const pad = 12
+  const x = index => pad + (index / Math.max(1, points.length - 1)) * (width - pad * 2)
+  const y = value => height - pad - ((value - min) / Math.max(1, max - min)) * (height - pad * 2)
+  const line = points.map((entry, index) => `${x(index)},${y(entry.kg)}`).join(' ')
+
+  return (
+    <svg
+      className="weight-chart"
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={`Bodyweight from ${points[0].kg} to ${points[points.length - 1].kg} kilograms`}
+    >
+      <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.6" />
+      {points.map((entry, index) => (
+        <circle key={entry.id} cx={x(index)} cy={y(entry.kg)} r="2.6" fill="currentColor">
+          <title>
+            {new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ·{' '}
+            {entry.kg} kg
+          </title>
+        </circle>
+      ))}
+    </svg>
+  )
+}
+
 export default function Progress() {
-  const { logs, favorites } = useStore()
-  const stats = statsFrom(logs)
+  const { logs, favorites, bodyweight, settings } = useStore()
+  const [range, setRange] = useState('month')
+  const [weight, setWeight] = useState('')
+  const stats = {
+    workouts: logs.length,
+    totalMinutes: totalMinutes(logs),
+    streak: dayStreak(logs),
+  }
   const saved = favorites.map(id => exerciseById[id]).filter(Boolean)
-  const maxWeek = Math.max(10, ...stats.week.map(day => day.minutes))
-  const weekEmpty = stats.weekMinutes === 0
+  const week = weekSummary(logs, settings.weekStart)
+  const maxWeek = Math.max(10, ...week.days.map(day => day.minutes))
+  const weekEmpty = week.minutes === 0
+  const heat = heatmapWeeks(logs, 20, settings.weekStart)
+  const heatMax = Math.max(30, ...heat.flatMap(column => column.days.map(day => day.minutes)))
+  const days = range === 'week' ? 7 : range === 'month' ? 30 : 0
+  const balance = muscleVolume(logs, { days })
+  const bests = personalBests(logs, 6)
+  const latestWeight = bodyweight[0]
+  const previousWeight = bodyweight[1]
+  const weightDelta =
+    latestWeight && previousWeight ? latestWeight.kg - previousWeight.kg : null
+
+  function submitWeight(event) {
+    event.preventDefault()
+    if (logBodyweight(weight)) setWeight('')
+  }
 
   return (
     <div className="page progress-page">
@@ -34,7 +115,8 @@ export default function Progress() {
           <h1>Evidence, not judgement.</h1>
           <p className="page-lede">
             Every finished session is kept on this device. There is no score to
-            protect and no streak to lose — just a record of the days you moved.
+            protect and no streak to lose — just a record of the days you moved,
+            the sets you logged and the muscles that did the work.
           </p>
         </div>
         <div className="page-head-figure" aria-hidden="true">
@@ -70,16 +152,16 @@ export default function Progress() {
         <div className="week-head">
           <div>
             <p className="eyebrow">This week</p>
-            <h2>{stats.weekMinutes} {stats.weekMinutes === 1 ? 'minute' : 'minutes'}</h2>
+            <h2>{week.minutes} {week.minutes === 1 ? 'minute' : 'minutes'}</h2>
           </div>
           <p className="week-note">
             {weekEmpty
               ? 'No sessions in the last seven days. Rest is part of the plan.'
-              : 'Last seven days, including today.'}
+              : `${week.workouts} ${week.workouts === 1 ? 'session' : 'sessions'} in the last seven days.`}
           </p>
         </div>
         <div className={'week-chart' + (weekEmpty ? ' is-empty' : '')}>
-          {stats.week.map(day => (
+          {week.days.map(day => (
             <div key={day.key} className="week-col">
               <span className="week-value">{day.minutes || ''}</span>
               <div className="week-track">
@@ -88,10 +170,199 @@ export default function Progress() {
                   style={{ height: day.minutes ? `${Math.max(6, (day.minutes / maxWeek) * 100)}%` : '2px' }}
                 />
               </div>
-              <span className="week-label">{day.label}</span>
+              <span className="week-label">{day.short}</span>
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="heatmap-panel">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Consistency</p>
+            <h2>Twenty weeks, one square at a time.</h2>
+          </div>
+          <p className="section-side">Shaded by minutes trained.</p>
+        </div>
+        <div className="heatmap-scroll">
+          <div className="heatmap">
+            <div className="heatmap-months" aria-hidden="true">
+              {heat.map((column, index) => (
+                <span key={index}>{column.monthLabel}</span>
+              ))}
+            </div>
+            <div className="heatmap-grid">
+              {heat.map((column, index) => (
+                <div key={index} className="heatmap-week">
+                  {column.days.map(day => (
+                    <span
+                      key={day.key}
+                      className={
+                        'heat-cell' +
+                        ` level-${heatLevel(day.minutes, heatMax)}` +
+                        (day.isToday ? ' is-today' : '')
+                      }
+                      title={
+                        day.isFuture
+                          ? 'Still to come'
+                          : `${day.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${
+                              day.minutes ? `${day.minutes} min` : 'No session'
+                            }`
+                      }
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="heatmap-legend" aria-hidden="true">
+              <span>Less</span>
+              {[0, 1, 2, 3, 4].map(level => (
+                <span key={level} className={`heat-cell level-${level}`} />
+              ))}
+              <span>More</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="progress-split">
+        <section className="balance-panel">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Muscle balance</p>
+              <h2>What you have been training.</h2>
+            </div>
+            <div className="range-toggle" role="group" aria-label="Muscle balance range">
+              {[
+                ['week', '7 days'],
+                ['month', '30 days'],
+                ['all', 'All time'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={'chip' + (range === value ? ' is-on' : '')}
+                  onClick={() => setRange(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="balance-body">
+            <BodyMap values={balance.values} />
+            <div className="balance-copy">
+              <MuscleLegend values={balance.values} limit={6} />
+              {balance.missing.length > 0 ? (
+                <p className="balance-note">
+                  <strong>Not trained yet:</strong>{' '}
+                  {balance.missing.slice(0, 5).map(muscleLabel).join(', ')}
+                  {balance.missing.length > 5 ? ` and ${balance.missing.length - 5} more` : ''}.
+                </p>
+              ) : (
+                <p className="balance-note">Every muscle group has had some work in this range.</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="weight-panel">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Bodyweight</p>
+              <h2>{latestWeight ? 'The trend, not the day.' : 'One number, one trend.'}</h2>
+            </div>
+            <Scales size={22} />
+          </div>
+
+          {latestWeight ? (
+            <>
+              <div className="weight-latest">
+                <strong>{latestWeight.kg}<span>kg</span></strong>
+                {weightDelta !== null && (
+                  <span className={'weight-delta' + (weightDelta > 0 ? ' is-up' : ' is-down')}>
+                    {weightDelta > 0 ? '+' : ''}{weightDelta.toFixed(1)} kg since last entry
+                  </span>
+                )}
+              </div>
+              <WeightChart entries={bodyweight} />
+              <ul className="weight-list">
+                {bodyweight.slice(0, 3).map(entry => (
+                  <li key={entry.id}>
+                    <span>{formatDate(entry.date)}</span>
+                    <strong>{entry.kg} kg</strong>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Remove ${entry.kg} kg entry`}
+                      onClick={() => removeBodyweight(entry.id)}
+                    >
+                      <Trash size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="weight-empty">
+              Add a weigh-in when you want one. It is a data point, not a verdict,
+              and it never leaves this device.
+            </p>
+          )}
+
+          <form className="weight-form" onSubmit={submitWeight}>
+            <label>
+              <span className="sr-only">Bodyweight in kilograms</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="20"
+                max="400"
+                step="0.1"
+                value={weight}
+                onChange={event => setWeight(event.target.value)}
+                placeholder="Today's weight"
+              />
+              <em>kg</em>
+            </label>
+            <button type="submit" className="btn btn-primary btn-small" disabled={!weight}>
+              <Plus size={14} /> Log
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <section className="bests-panel">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Personal bests</p>
+            <h2>The sets worth remembering.</h2>
+          </div>
+          <Trophy size={24} />
+        </div>
+        {bests.length > 0 ? (
+          <ul className="bests-list">
+            {bests.map(({ exercise, best, sessions }) => (
+              <li key={exercise.id}>
+                <Link to={`/exercise/${exercise.id}`} className="bests-name">
+                  <strong>{exercise.name}</strong>
+                  <span>{sessions} {sessions === 1 ? 'session' : 'sessions'}</span>
+                </Link>
+                <span className="bests-set">{formatSet(best.set)}</span>
+                <span className="bests-date">{formatDate(best.log.date)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="empty-state empty-inline">
+            <h2>No logged sets yet.</h2>
+            <p>
+              Finish a routine or a single exercise and the best set for each
+              movement will appear here.
+            </p>
+            <Link to="/library" className="btn btn-quiet">Find an exercise</Link>
+          </div>
+        )}
       </section>
 
       <section className="history">
