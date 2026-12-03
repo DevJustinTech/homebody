@@ -2,24 +2,36 @@ import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   Heart,
   Pause,
   Play,
+  Plus,
   SpeakerHigh,
   SpeakerSlash,
 } from '@phosphor-icons/react'
+import BodyMap from '../components/BodyMap.jsx'
 import ClipFigure from '../rig/ClipFigure.jsx'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import { clipFor } from '../rig/clips.js'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import { EQUIPMENT, LEVELS, exerciseById, exercises } from '../data/exercises.js'
+import { musclesFor } from '../data/muscles.js'
+import { exerciseSummary, formatSet } from '../lib/stats.js'
 import { Link } from '../lib/router.jsx'
-import { markRecent, toggleFavorite, useStore } from '../lib/store.js'
+import {
+  addExerciseToRoutine,
+  markRecent,
+  toggleFavorite,
+  useStore,
+} from '../lib/store.js'
 
 export default function ExerciseDetail({ id }) {
   const exercise = exerciseById[id]
-  const { favorites } = useStore()
+  const { favorites, routines, logs } = useStore()
   const [playing, setPlaying] = useState(true)
+  const [routineTarget, setRoutineTarget] = useState(() => routines[0]?.id || '')
+  const [added, setAdded] = useState(false)
 
   if (!exercise) {
     return (
@@ -38,6 +50,18 @@ export default function ExerciseDetail({ id }) {
   const equipment = exercise.equipment.length
     ? exercise.equipment.map(key => EQUIPMENT[key])
     : ['No equipment']
+  const muscles = musclesFor(exercise)
+  const history = exerciseSummary(logs, exercise.id)
+  const targetId = routines.some(item => item.id === routineTarget)
+    ? routineTarget
+    : routines[0]?.id || ''
+
+  function addToRoutine() {
+    if (!targetId) return
+    addExerciseToRoutine(targetId, exercise)
+    setAdded(true)
+    window.setTimeout(() => setAdded(false), 2200)
+  }
 
   return (
     <div className="page exercise-page">
@@ -96,6 +120,27 @@ export default function ExerciseDetail({ id }) {
               {saved ? 'Saved' : 'Save'}
             </button>
           </div>
+
+          {routines.length > 0 ? (
+            <div className="add-routine">
+              <label>
+                <span className="sr-only">Routine to add {exercise.name} to</span>
+                <select value={targetId} onChange={event => setRoutineTarget(event.target.value)}>
+                  {routines.map(routine => (
+                    <option key={routine.id} value={routine.id}>{routine.name}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="btn btn-quiet btn-small" onClick={addToRoutine}>
+                {added ? <Check size={14} /> : <Plus size={14} />}
+                {added ? 'Added' : 'Add to routine'}
+              </button>
+            </div>
+          ) : (
+            <p className="add-routine-empty">
+              Want this in a session? <Link to="/plan/routine/new">Build a routine</Link>.
+            </p>
+          )}
 
           <dl className="fact-list">
             <div>
@@ -165,6 +210,73 @@ export default function ExerciseDetail({ id }) {
           </div>
         </section>
       </div>
+
+      <section className="exercise-muscles">
+        <div className="exercise-muscles-copy">
+          <p className="eyebrow">Muscles worked</p>
+          <h2>What is moving.</h2>
+          <p>
+            Darker regions carry more of the load; lighter ones help. Use it to
+            spot a week that is all push and no pull.
+          </p>
+        </div>
+        <BodyMap values={muscles} />
+      </section>
+
+      <section className="exercise-history">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Your history</p>
+            <h2>{history.sessions ? 'The work so far.' : 'No sets logged yet.'}</h2>
+          </div>
+          {history.sessions > 0 && (
+            <span className="section-side">
+              {history.sessions} {history.sessions === 1 ? 'session' : 'sessions'}
+            </span>
+          )}
+        </div>
+
+        {history.sessions > 0 ? (
+          <div className="history-layout">
+            <div className="history-best">
+              <p className="eyebrow">Best set</p>
+              <strong>{formatSet(history.best?.set)}</strong>
+              <span>
+                {history.best
+                  ? new Date(history.best.log.date).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })
+                  : ''}
+              </span>
+            </div>
+            <ul className="history-list">
+              {history.history.slice(0, 6).map(({ log, entry }) => (
+                <li key={log.id}>
+                  <span className="history-date">
+                    {new Date(log.date).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                  <strong>
+                    {entry?.sets?.length
+                      ? entry.sets.map(formatSet).join(' · ')
+                      : `${log.sets || '—'} sets`}
+                  </strong>
+                  <em>{log.name}</em>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="history-empty">
+            Do this exercise as part of a routine or a single set, and every set
+            you log will show up here. Nothing leaves this device.
+          </p>
+        )}
+      </section>
 
       {exercise.tags.length > 0 && (
         <div className="tag-row">

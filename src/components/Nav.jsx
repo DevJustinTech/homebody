@@ -1,9 +1,9 @@
 import {
+  CalendarBlank,
   ChartLineUp,
   Gear,
   House,
   Moon,
-  Stack,
   Sun,
   SquaresFour,
 } from '@phosphor-icons/react'
@@ -30,8 +30,8 @@ export function Logo({ small = false }) {
 
 const links = [
   { to: '/', label: 'Home', icon: House, page: 'home' },
+  { to: '/plan', label: 'Plan', icon: CalendarBlank, page: 'plan' },
   { to: '/library', label: 'Library', icon: SquaresFour, page: 'library' },
-  { to: '/programs', label: 'Programs', icon: Stack, page: 'programs' },
   { to: '/progress', label: 'Progress', icon: ChartLineUp, page: 'progress' },
 ]
 

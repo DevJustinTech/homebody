@@ -1,25 +1,38 @@
 import {
   ArrowRight,
+  CalendarBlank,
   Check,
   Heart,
   MoonStars,
   Play,
+  Plus,
   Ruler,
   WifiSlash,
 } from '@phosphor-icons/react'
+import BodyMap, { MuscleLegend } from '../components/BodyMap.jsx'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import ProgramCard from '../components/ProgramCard.jsx'
 import { exerciseById, exercises, exerciseCount } from '../data/exercises.js'
+import { accumulateMuscles } from '../data/muscles.js'
 import { programById, programs, sessionMinutes } from '../data/programs.js'
 import { quickSessions } from '../data/quick.js'
 import { Link } from '../lib/router.jsx'
-import { useStore } from '../lib/store.js'
+import {
+  dayKey,
+  isoWeekday,
+  nextPlannedDay,
+  routineItems,
+  routineMinutes,
+  routineSets,
+  weekSummary,
+} from '../lib/stats.js'
+import { setWeekDay, useStore } from '../lib/store.js'
 
 const heroExercise = exerciseById['bodyweight-squat']
 
 export default function Home() {
-  const { logs, favorites, profile } = useStore()
+  const { logs, favorites, profile, routines, weekPlan, settings } = useStore()
   const startPrograms = ['first-steps', 'strong-where-you-are', 'mobility-reset']
     .map(id => programById[id])
     .filter(Boolean)
@@ -28,6 +41,19 @@ export default function Home() {
   const featured = recent?.exerciseIds?.length
     ? exerciseById[recent.exerciseIds[0]]
     : exercises.find(e => e.id === 'reverse-lunge')
+
+  const todayId = isoWeekday()
+  const week = weekSummary(logs, settings.weekStart)
+  const today = week.days.find(day => day.id === todayId)
+  const todayRoutine = routines.find(routine => routine.id === weekPlan[todayId])
+  const todayItems = todayRoutine ? routineItems(todayRoutine) : []
+  const todayDone =
+    todayRoutine &&
+    logs.some(
+      log => dayKey(log.date) === today?.key && log.routineId === todayRoutine.id,
+    )
+  const next = nextPlannedDay(weekPlan, routines)
+  const nextDay = next ? week.days.find(day => day.id === next.dayId) : null
 
   return (
     <div className="home">
@@ -78,8 +104,121 @@ export default function Home() {
           <div><strong>{exerciseCount}</strong><span>exercises</span></div>
           <div><strong>{programs.length}</strong><span>programs</span></div>
           <div><strong>{programs.reduce((n, p) => n + p.sessions.length, 0)}</strong><span>guided sessions</span></div>
-          <div><strong>0</strong><span>required equipment</span></div>
+          <div><strong>{week.workouts}</strong><span>sessions this week</span></div>
         </div>
+      </section>
+
+      <section className="page home-section today-home">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">
+              <CalendarBlank size={14} /> {today?.name} ·{' '}
+              {today?.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </p>
+            <h2>{todayRoutine ? todayRoutine.name : routines.length ? 'Rest day' : 'Make the library yours.'}</h2>
+          </div>
+          <Link to="/plan" className="text-link">
+            Open the plan <ArrowRight size={16} />
+          </Link>
+        </div>
+
+        {todayRoutine ? (
+          <div className="today-home-card">
+            <div className="today-home-copy">
+              <p className="today-meta">
+                {todayItems.length} exercises · {routineSets(todayRoutine)} sets ·{' '}
+                {routineMinutes(todayRoutine)} min
+              </p>
+              <p className="today-ex">
+                {todayItems.slice(0, 4).map(item => item.name).join(' · ')}
+                {todayItems.length > 4 ? ` · +${todayItems.length - 4} more` : ''}
+              </p>
+              {todayDone && <p className="today-done">Logged today. A second round still counts.</p>}
+              <div className="hero-actions">
+                <Link to={`/play/routine/${todayRoutine.id}`} className="btn btn-primary">
+                  <Play size={16} weight="fill" /> {todayDone ? 'Repeat today' : 'Start today'}
+                </Link>
+                <Link to="/plan" className="btn btn-quiet">Change the week</Link>
+              </div>
+            </div>
+            <div className="today-home-map">
+              <BodyMap values={accumulateMuscles(todayItems)} compact />
+              <MuscleLegend values={accumulateMuscles(todayItems)} />
+            </div>
+          </div>
+        ) : routines.length > 0 ? (
+          <div className="today-home-card is-rest">
+            <div className="today-home-copy">
+              <p className="today-meta">
+                {next
+                  ? `Nothing planned today. Next up: ${next.routine.name} on ${nextDay?.name}.`
+                  : 'No days are assigned yet.'}
+              </p>
+              <p className="today-ex">
+                Pick a routine for today, or keep the rest day and let the week stand.
+              </p>
+              <div className="hero-actions">
+                <label className="today-pick">
+                  <span className="sr-only">Choose today&apos;s routine</span>
+                  <select
+                    value={weekPlan[todayId] || ''}
+                    onChange={event => setWeekDay(todayId, event.target.value)}
+                  >
+                    <option value="">Choose a routine for today</option>
+                    {routines.map(routine => (
+                      <option key={routine.id} value={routine.id}>{routine.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <Link to="/plan" className="btn btn-quiet">Plan the week</Link>
+              </div>
+            </div>
+            <div className="today-home-side">
+              <strong>{week.workouts}</strong>
+              <span>{week.workouts === 1 ? 'session this week' : 'sessions this week'}</span>
+              <p>{week.minutes} minutes moved</p>
+            </div>
+          </div>
+        ) : (
+          <div className="today-home-card plan-promo">
+            <div className="today-home-copy">
+              <p className="today-meta">
+                The library is the ingredients. The plan is the meal.
+              </p>
+              <p className="today-ex">
+                Build a routine once, give it a weekday, and open the app knowing
+                what to do. Sets, reps and rest are yours to set.
+              </p>
+              <div className="hero-actions">
+                <Link to="/plan/routine/new" className="btn btn-primary">
+                  <Plus size={16} /> Build a routine
+                </Link>
+                <Link to="/plan" className="btn btn-quiet">See the plan</Link>
+              </div>
+            </div>
+            <div className="today-home-map">
+              <BodyMap
+                values={{ quads: 0.8, glutes: 0.6, core: 0.5, chest: 0.4, back: 0.4, shoulders: 0.3 }}
+                compact
+              />
+            </div>
+          </div>
+        )}
+
+        {routines.length > 0 && (
+          <div className="home-week-strip" aria-label="This week">
+            {week.days.map(day => {
+              const routine = routines.find(item => item.id === weekPlan[day.id])
+              return (
+                <div key={day.id} className={'home-week-day' + (day.isToday ? ' is-today' : '')}>
+                  <span>{day.short}</span>
+                  <strong>{day.date.getDate()}</strong>
+                  <em>{routine ? routine.name : 'Rest'}</em>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </section>
 
       {recent && (

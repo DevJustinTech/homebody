@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react'
+import BodyMap from '../components/BodyMap.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import {
   CATEGORIES,
@@ -8,6 +9,7 @@ import {
   LEVELS,
   exercises,
 } from '../data/exercises.js'
+import { accumulateMuscles, muscleLabel, musclesFor } from '../data/muscles.js'
 
 const ALL = 'all'
 
@@ -15,6 +17,7 @@ export default function Library() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(ALL)
   const [focus, setFocus] = useState(ALL)
+  const [muscle, setMuscle] = useState('')
   const [equipment, setEquipment] = useState(ALL)
   const [level, setLevel] = useState(ALL)
   const [quiet, setQuiet] = useState(false)
@@ -28,6 +31,7 @@ export default function Library() {
       .filter(exercise => {
         if (category !== ALL && exercise.category !== category) return false
         if (focus !== ALL && !exercise.focus.includes(focus)) return false
+        if (muscle && !(musclesFor(exercise)[muscle] > 0)) return false
         if (equipment !== ALL && !exercise.equipment.includes(equipment)) return false
         if (level !== ALL && exercise.level !== Number(level)) return false
         if (quiet && !exercise.quiet) return false
@@ -51,11 +55,14 @@ export default function Library() {
         return true
       })
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [query, category, focus, equipment, level, quiet, noEquipment, smallSpace, lowImpact])
+  }, [query, category, focus, muscle, equipment, level, quiet, noEquipment, smallSpace, lowImpact])
+
+  const mapValues = useMemo(() => accumulateMuscles(filtered), [filtered])
 
   const activeCount =
     (category !== ALL ? 1 : 0) +
     (focus !== ALL ? 1 : 0) +
+    (muscle ? 1 : 0) +
     (equipment !== ALL ? 1 : 0) +
     (level !== ALL ? 1 : 0) +
     (quiet ? 1 : 0) +
@@ -66,6 +73,7 @@ export default function Library() {
   function clearAll() {
     setCategory(ALL)
     setFocus(ALL)
+    setMuscle('')
     setEquipment(ALL)
     setLevel(ALL)
     setQuiet(false)
@@ -118,6 +126,28 @@ export default function Library() {
               Clear {activeCount}
             </button>
           )}
+        </div>
+
+        <div className="filter-bodymap">
+          <div className="filter-bodymap-copy">
+            <span className="filter-label">Muscle map</span>
+            <p>
+              {muscle
+                ? `Movements that train ${muscleLabel(muscle).toLowerCase()}, with helpers included.`
+                : 'Tap a muscle to narrow the library. The shade shows how much of each area the matches use.'}
+            </p>
+            {muscle && (
+              <button type="button" className="text-btn" onClick={() => setMuscle('')}>
+                Clear {muscleLabel(muscle).toLowerCase()}
+              </button>
+            )}
+          </div>
+          <BodyMap
+            values={mapValues}
+            selected={muscle}
+            onSelect={id => setMuscle(current => (current === id ? '' : id))}
+            compact
+          />
         </div>
 
         <div className="filter-block">

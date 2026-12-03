@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Desktop,
   DownloadSimple,
@@ -8,14 +8,24 @@ import {
   SpeakerHigh,
   Sun,
   Trash,
+  UploadSimple,
 } from '@phosphor-icons/react'
-import { clearHistory, exportData, setProfile, setSettings, useStore } from '../lib/store.js'
+import {
+  clearHistory,
+  exportData,
+  importData,
+  setProfile,
+  setSettings,
+  useStore,
+} from '../lib/store.js'
 
 export default function Settings() {
   const { settings, profile, logs } = useStore()
   const [confirmClear, setConfirmClear] = useState(false)
   const [installEvent, setInstallEvent] = useState(null)
   const [installed, setInstalled] = useState(false)
+  const [notice, setNotice] = useState('')
+  const fileRef = useRef(null)
 
   useEffect(() => {
     const onPrompt = event => {
@@ -39,6 +49,22 @@ export default function Settings() {
     link.download = `homebody-${new Date().toISOString().slice(0, 10)}.json`
     link.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function restore(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const raw = await file.text()
+      setNotice(
+        importData(raw)
+          ? 'Backup restored. Logs, routines and bodyweight are back.'
+          : 'That file did not look like a homebody backup.',
+      )
+    } catch {
+      setNotice('Could not read that file. Check it is the JSON export.')
+    }
+    event.target.value = ''
   }
 
   async function install() {
@@ -167,6 +193,20 @@ export default function Settings() {
             <button type="button" className="btn btn-quiet" onClick={download}>
               <DownloadSimple size={17} /> Export JSON
             </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => fileRef.current?.click()}
+            >
+              <UploadSimple size={17} /> Import JSON
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={restore}
+            />
             {!confirmClear ? (
               <button type="button" className="btn btn-quiet" onClick={() => setConfirmClear(true)}>
                 <Trash size={17} /> Clear history
@@ -190,6 +230,7 @@ export default function Settings() {
               </div>
             )}
           </div>
+          {notice && <p className="settings-notice" role="status">{notice}</p>}
         </section>
 
         <section className="settings-block settings-about">

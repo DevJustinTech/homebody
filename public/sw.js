@@ -2,7 +2,7 @@
 // app shell is cached on install, then every same-origin asset is cached the
 // first time it is fetched. Navigation is network-first so a new deploy is
 // picked up, with the cached shell as the offline fallback.
-const CACHE = 'homebody-v1'
+const CACHE = 'homebody-v2'
 const SHELL = ['./', './index.html', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png']
 
 // The baked 3D demonstrations are enhancement assets: cache what is there,

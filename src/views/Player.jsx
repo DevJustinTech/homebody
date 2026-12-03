@@ -19,6 +19,7 @@ import { exerciseById, EQUIPMENT } from '../data/exercises.js'
 import { programById, sessionExercises } from '../data/programs.js'
 import { quickById } from '../data/quick.js'
 import { Link, navigate } from '../lib/router.jsx'
+import { formatSet, exerciseSummary, targetSeconds } from '../lib/stats.js'
 import { logWorkout, markRecent, setSettings, useStore } from '../lib/store.js'
 import { beep } from '../lib/sound.js'
 
@@ -29,7 +30,12 @@ function formatClock(total) {
   return `${minutes}:${seconds}`
 }
 
-function resolvePlayable(mode, param, sub) {
+function targetReps(reps) {
+  const match = String(reps).match(/\d+/)
+  return match ? Number(match[0]) : 0
+}
+
+function resolvePlayable(mode, param, sub, routines) {
   if (mode === 'program') {
     const program = programById[param]
     const session = program?.sessions.find(item => item.id === sub)
@@ -42,6 +48,21 @@ function resolvePlayable(mode, param, sub) {
       backLabel: program.name,
       programId: program.id,
       sessionId: session.id,
+      routineId: null,
+    }
+  }
+  if (mode === 'routine') {
+    const routine = routines.find(item => item.id === param)
+    if (!routine) return null
+    return {
+      title: routine.name,
+      context: 'My routine',
+      session: { id: routine.id, name: routine.name, exercises: routine.exercises },
+      backTo: '/plan',
+      backLabel: 'Plan',
+      programId: null,
+      sessionId: null,
+      routineId: routine.id,
     }
   }
   if (mode === 'quick') {
@@ -55,6 +76,7 @@ function resolvePlayable(mode, param, sub) {
       backLabel: 'Home',
       programId: null,
       sessionId: session.id,
+      routineId: null,
     }
   }
   if (mode === 'single') {
@@ -72,19 +94,23 @@ function resolvePlayable(mode, param, sub) {
       backLabel: exercise.name,
       programId: null,
       sessionId: null,
+      routineId: null,
     }
   }
   return null
 }
 
 export default function Player({ mode, param, sub }) {
-  const playable = useMemo(() => resolvePlayable(mode, param, sub), [mode, param, sub])
+  const { settings, routines, logs } = useStore()
+  const playable = useMemo(
+    () => resolvePlayable(mode, param, sub, routines),
+    [mode, param, sub, routines],
+  )
   const items = useMemo(
     () => (playable ? sessionExercises(playable.session) : []),
     [playable],
   )
   const totalSets = useMemo(() => items.reduce((n, item) => n + item.sets, 0), [items])
-  const { settings } = useStore()
 
   const [index, setIndex] = useState(0)
   const [set, setSet] = useState(1)
@@ -93,19 +119,50 @@ export default function Player({ mode, param, sub }) {
   const [paused, setPaused] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [actualReps, setActualReps] = useState(() => String(targetReps(items[0]?.reps)))
+  const [actualLoad, setActualLoad] = useState('')
+  const [loggedEntries, setLoggedEntries] = useState([])
   const elapsedRef = useRef(0)
   const finishedRef = useRef(false)
+  const entriesRef = useRef([])
 
   const current = items[index]
   const next = items[index + 1]
   const totalExercises = items.length
   const done = phase === 'done'
+  const isTimed = targetSeconds(current?.reps) > 0
+  const lastTime = current ? exerciseSummary(logs, current.id).last : null
+
+  // Each new work set starts from the target. The inputs are there to tell the
+  // truth when the set went differently, not to make logging a second job.
+  useEffect(() => {
+    if (phase !== 'work' || !current) return
+    setActualReps(String(targetReps(current.reps)))
+    setActualLoad('')
+  }, [index, set, phase, current])
+
+  const recordSet = useCallback(() => {
+    if (!current) return
+    const timed = targetSeconds(current.reps) > 0
+    const entry = entriesRef.current.find(item => item.exerciseId === current.id) || {
+      exerciseId: current.id,
+      name: current.name,
+      sets: [],
+    }
+    entry.sets.push({
+      reps: timed ? 0 : Math.max(0, Number(actualReps) || targetReps(current.reps)),
+      seconds: timed ? Math.max(1, Math.round(current.work)) : 0,
+      load: Math.max(0, Number(actualLoad) || 0),
+    })
+    if (!entriesRef.current.includes(entry)) entriesRef.current.push(entry)
+  }, [current, actualReps, actualLoad])
 
   const finish = useCallback(() => {
     if (finishedRef.current) return
     finishedRef.current = true
     setPhase('done')
     setPaused(true)
+    setLoggedEntries(entriesRef.current.map(entry => ({ ...entry, sets: [...entry.sets] })))
     if (settings.sound) beep('done')
     const minutes = Math.max(1, Math.round(elapsedRef.current / 60))
     const uniqueExercises = [...new Set(items.map(item => item.id))]
@@ -114,11 +171,13 @@ export default function Player({ mode, param, sub }) {
       context: playable?.context || '',
       programId: playable?.programId || null,
       sessionId: playable?.sessionId || null,
+      routineId: playable?.routineId || null,
       minutes,
       seconds: elapsedRef.current,
       sets: totalSets,
       exerciseIds: uniqueExercises,
       exerciseNames: items.map(item => item.name),
+      entries: entriesRef.current,
     })
     uniqueExercises.slice(0, 6).forEach(id => markRecent(id))
   }, [items, playable, settings.sound, totalSets])
@@ -139,6 +198,7 @@ export default function Player({ mode, param, sub }) {
     if (remaining > 0 || phase === 'done' || !current) return
 
     if (phase === 'work') {
+      recordSet()
       if (set < current.sets) {
         setPhase('rest')
         setRemaining(current.rest)
@@ -169,7 +229,7 @@ export default function Player({ mode, param, sub }) {
         finish()
       }
     }
-  }, [remaining, phase, current, next, set, finish, settings.sound])
+  }, [remaining, phase, current, next, set, finish, settings.sound, recordSet])
 
   const togglePause = useCallback(() => {
     if (phase === 'done') return
@@ -205,6 +265,10 @@ export default function Player({ mode, param, sub }) {
     elapsedRef.current = 0
     setElapsed(0)
     finishedRef.current = false
+    entriesRef.current = []
+    setLoggedEntries([])
+    setActualReps(String(targetReps(items[0]?.reps)))
+    setActualLoad('')
   }, [items])
 
   // Keyboard controls. Ignore them while typing.
@@ -274,6 +338,22 @@ export default function Player({ mode, param, sub }) {
             <div><strong>{totalSets}</strong><span>sets</span></div>
             <div><strong>{totalExercises}</strong><span>exercises</span></div>
           </div>
+          {loggedEntries.length > 0 && (
+            <div className="done-log">
+              <p className="eyebrow">Logged sets</p>
+              <ul>
+                {loggedEntries.map(entry => (
+                  <li key={entry.exerciseId}>
+                    <strong>{entry.name}</strong>
+                    <span>{entry.sets.map(formatSet).join(' · ')}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="done-log-note">
+                This is what the progress page and each exercise&apos;s history will use.
+              </p>
+            </div>
+          )}
           <div className="hero-actions">
             <button type="button" className="btn btn-primary" onClick={reset}>
               Repeat session <Play size={16} weight="fill" />
@@ -369,7 +449,43 @@ export default function Player({ mode, param, sub }) {
             <>
               <p className="eyebrow" aria-live="polite">Work · set {set} of {current.sets}</p>
               <h1>{current.name}</h1>
-              <p className="player-reps">{current.reps}</p>
+              <p className="player-reps">{isTimed ? `${current.work} sec` : current.reps}</p>
+              {lastTime?.entry?.sets?.length > 0 && (
+                <p className="player-last">
+                  Last time: {lastTime.entry.sets.map(formatSet).join(' · ')}
+                </p>
+              )}
+              <div className="set-log">
+                {isTimed ? (
+                  <span className="set-log-timed">Timed set · {current.work}s</span>
+                ) : (
+                  <label>
+                    <span>Reps</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      value={actualReps}
+                      onChange={event => setActualReps(event.target.value)}
+                      aria-label="Reps completed this set"
+                    />
+                  </label>
+                )}
+                <label>
+                  <span>Added load</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.5"
+                    value={actualLoad}
+                    onChange={event => setActualLoad(event.target.value)}
+                    placeholder="0"
+                    aria-label="Added load in kilograms"
+                  />
+                  <em>kg</em>
+                </label>
+              </div>
             </>
           )}
 

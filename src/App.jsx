@@ -6,6 +6,8 @@ import { useStore } from './lib/store.js'
 import Home from './views/Home.jsx'
 import Library from './views/Library.jsx'
 import ExerciseDetail from './views/ExerciseDetail.jsx'
+import Plan from './views/Plan.jsx'
+import RoutineEditor from './views/RoutineEditor.jsx'
 import Programs from './views/Programs.jsx'
 import ProgramDetail from './views/ProgramDetail.jsx'
 import Player from './views/Player.jsx'
@@ -43,7 +45,7 @@ export default function App() {
   const path = useRoute()
   const { settings } = useStore()
   const theme = useResolvedTheme(settings.theme)
-  const { page, parts, param } = parseRoute(path)
+  const { page, parts, param, sub } = parseRoute(path)
   useScrollTop(path)
 
   useEffect(() => {
@@ -65,6 +67,14 @@ export default function App() {
       break
     case 'exercise':
       view = <ExerciseDetail id={param} />
+      break
+    case 'plan':
+      view =
+        param === 'routine' ? (
+          <RoutineEditor key={sub || 'new'} id={sub || 'new'} />
+        ) : (
+          <Plan />
+        )
       break
     case 'programs':
       view = <Programs />
