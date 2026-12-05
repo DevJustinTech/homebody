@@ -13,6 +13,7 @@ homebody is an original project: every exercise and program here was written for
 - **11 programs / 42 guided sessions**, from a four-session First Steps introduction to focused upper-body, lower-body, core, mobility, desk, quiet-apartment and travel plans.
 - **6 quick sessions** of ten minutes or less for days when a program is too much to think about.
 - **A weekly plan and routine builder** — save reusable sessions, give them weekdays, and start the day without deciding what to do.
+- **A session finder** — answer three questions about time, energy and equipment, and get a shortlist from your routines, the quick sessions and the guided programs.
 - **Custom exercises** — add your own movement with focus, equipment, target, cues and easier/harder notes. It works everywhere a built-in exercise does, with a neutral figure instead of a borrowed animation.
 - **A guided player** with work and rest timers, sets, pause, skip, +10 seconds, keyboard controls, optional sound cues, and per-set reps or added load.
 - **A training log that stays useful**: per-exercise history, personal bests, next-set suggestions, a front/back muscle map, a twenty-week heatmap, muscle balance and bodyweight.
@@ -59,6 +60,7 @@ The service worker is registered only in a production build, so use `npm run pre
 - **Plan** — build reusable routines with sets, targets and rest; give each weekday a routine; see today's session, the next one and the week's finished work. The routine editor shows the last set and a suggested next target where there is history.
 - **Programs** — structured plans with a session list and total time. A started program shows the next unfinished session, marks finished sessions and offers a direct continue button. Each session opens in the player.
 - **Quick sessions** — short plans of ten minutes or less on the home page, for mornings, desk breaks, quiet floors and travel.
+- **Find a session** — choose how much time and energy you have and what equipment is already in the room. The shortlist is ranked from your routines, the quick sessions and guided program sessions, and marks the next session of a program you have started.
 - **Player** — the timer starts automatically. Log the reps or load you actually did, or leave the target in place; when there is history, the editable reps and load fields start from the suggestion. Space pauses, `→` skips a set, `←` goes back. `+10s` adds time. Ending early asks first and does not log a partial session.
 - **Progress** — finished sessions, minutes, streak, this week's chart, a twenty-week heatmap, muscle balance, bodyweight, personal bests and a removable history. Saved exercises live here too.
 - **Settings** — light/dark/system theme, sound cues, reduce-animation, week start, kilograms or pounds, your name, JSON export/import, clear history, and install help.
@@ -84,12 +86,13 @@ src/
     router.jsx       tiny hash router
     store.js         localStorage state, routines, week plan, logs, bodyweight
     stats.js         week, heatmap, muscle, history and suggestion helpers
+    finder.js        session candidates and the time/energy/equipment ranking
     customExercises.js  defaults, normalisation and validation for custom movements
     units.js         the only place kilograms and pounds are converted
     sound.js         synthesised cues (no audio files)
     motion.js        motion preference context
   components/        nav, exercise card, program card, body map, custom figure
-  views/             home, plan, routine editor, library, custom editor, detail, programs, player, progress, settings
+  views/             home, plan, routine editor, finder, library, custom editor, detail, programs, player, progress, settings
   dev/Gallery.jsx    animation study, not part of the production routes
 public/
   manifest.webmanifest, sw.js, icons

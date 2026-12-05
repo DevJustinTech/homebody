@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarBlank,
   Clock,
+  Compass,
   PencilSimple,
   Play,
   Plus,
@@ -184,6 +185,9 @@ export default function Plan() {
                 <PencilSimple size={16} /> Edit routine
               </Link>
             )}
+            <Link to="/find" className="btn btn-quiet">
+              <Compass size={16} /> Find a session
+            </Link>
           </div>
         </div>
 

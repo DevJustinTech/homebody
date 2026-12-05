@@ -9,6 +9,7 @@ import CustomExerciseEditor from './views/CustomExerciseEditor.jsx'
 import ExerciseDetail from './views/ExerciseDetail.jsx'
 import Plan from './views/Plan.jsx'
 import RoutineEditor from './views/RoutineEditor.jsx'
+import SessionFinder from './views/SessionFinder.jsx'
 import Programs from './views/Programs.jsx'
 import ProgramDetail from './views/ProgramDetail.jsx'
 import Player from './views/Player.jsx'
@@ -81,6 +82,9 @@ export default function App() {
         ) : (
           <Plan />
         )
+      break
+    case 'find':
+      view = <SessionFinder />
       break
     case 'programs':
       view = <Programs />

@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarBlank,
   Check,
+  Compass,
   Heart,
   MoonStars,
   Play,
@@ -107,6 +108,9 @@ export default function Home() {
           <div className="hero-actions">
             <Link to="/program/first-steps" className="btn btn-primary">
               Start with First Steps <ArrowRight size={18} />
+            </Link>
+            <Link to="/find" className="btn btn-quiet">
+              <Compass size={17} /> Find a session
             </Link>
             <Link to="/library" className="btn btn-quiet">
               Browse {catalogue.length} exercises

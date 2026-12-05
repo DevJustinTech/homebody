@@ -28,6 +28,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [x] Twenty-week activity heatmap, muscle balance and bodyweight tracking with a chart.
 - [x] JSON import to match the existing export, with migration from the v1 store.
 - [x] A Plan entry in the navigation and a today panel on Home.
+- [x] A session finder that ranks routines, quick sessions and program sessions by available time, energy and equipment.
 
 ## Next
 
@@ -48,7 +49,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [x] Let a program remember the next unfinished session on this device, derived from the log rather than a separate cursor.
 - [x] Make week start and bodyweight units configurable. Weight is stored in kilograms and converted only for display.
 - [ ] Add an optional rest-day suggestion between program sessions.
-- [ ] Add a "what should I do today?" entry point based on time, energy and equipment.
+- [x] Add a "what should I do today?" entry point based on time, energy and equipment. The finder ranks routines, quick sessions and program sessions, and never auto-starts one.
 - [ ] Add print/PDF-friendly session sheets for people who prefer paper.
 
 ### 0.4 — sharing and reach
@@ -63,6 +64,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - 125 exercises is a strong start, not openGym-scale catalogue coverage. Expand with care; do not pad the list with near-duplicates.
 - Custom exercises have no animation by design. They use a neutral figure and rely on the written cues.
 - Next-load suggestions are a simple progression rule, not a periodised plan. They are hidden until there is a logged set to work from.
+- The session finder is a transparent rule-based shortlist, not an adaptive coach. It filters by time and equipment, scores energy softly, and leaves the choice with the person.
 - The bodyweight chart shows the latest twelve entries, not a smoothed trend or a goal.
 - The service worker uses a single cache name; bump it when changing the caching strategy.
 - `npm run lint` still reports dev-only fast-refresh warnings and two intentional player state-sync effects. Build and data checks pass.
