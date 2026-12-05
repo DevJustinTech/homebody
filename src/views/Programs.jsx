@@ -1,14 +1,24 @@
 import { useState } from 'react'
-import { ArrowRight } from '@phosphor-icons/react'
+import { ArrowRight, Play } from '@phosphor-icons/react'
 import ProgramCard from '../components/ProgramCard.jsx'
 import { LEVELS } from '../data/exercises.js'
-import { programs } from '../data/programs.js'
+import { programs, sessionMinutes } from '../data/programs.js'
 import { Link } from '../lib/router.jsx'
+import { programProgress } from '../lib/stats.js'
+import { useStore } from '../lib/store.js'
 
 export default function Programs() {
+  const { logs } = useStore()
   const [level, setLevel] = useState(0)
 
   const visible = level === 0 ? programs : programs.filter(p => p.level === level)
+  const active = programs
+    .map(program => ({ program, progress: programProgress(program, logs) }))
+    .filter(item => item.progress.started && !item.progress.complete)
+    .sort(
+      (a, b) =>
+        new Date(b.progress.lastDate || 0) - new Date(a.progress.lastDate || 0),
+    )[0]
 
   return (
     <div className="page programs-page">
@@ -26,6 +36,25 @@ export default function Programs() {
           <span className="count-label">ways to start</span>
         </div>
       </header>
+
+      {active?.progress.next && (
+        <section className="continue-card programs-continue">
+          <div className="continue-copy">
+            <p className="eyebrow">In progress</p>
+            <h2>{active.program.name}</h2>
+            <p>
+              {active.progress.count} of {active.progress.total} sessions done. Next:{' '}
+              {active.progress.next.name} · {sessionMinutes(active.progress.next)} min.
+            </p>
+          </div>
+          <Link
+            to={`/play/program/${active.program.id}/${active.progress.next.id}`}
+            className="btn btn-primary"
+          >
+            <Play size={16} weight="fill" /> Continue
+          </Link>
+        </section>
+      )}
 
       <div className="chip-row program-filter" role="group" aria-label="Filter programs by level">
         <button type="button" className={'chip' + (level === 0 ? ' is-on' : '')} onClick={() => setLevel(0)}>

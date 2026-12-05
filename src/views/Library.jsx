@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react'
+import { MagnifyingGlass, Plus, SlidersHorizontal, X } from '@phosphor-icons/react'
 import BodyMap from '../components/BodyMap.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import {
@@ -7,13 +7,17 @@ import {
   EQUIPMENT,
   FOCUS_AREAS,
   LEVELS,
-  exercises,
+  mergeExercises,
 } from '../data/exercises.js'
 import { accumulateMuscles, muscleLabel, musclesFor } from '../data/muscles.js'
+import { Link } from '../lib/router.jsx'
+import { useStore } from '../lib/store.js'
 
 const ALL = 'all'
 
 export default function Library() {
+  const { customExercises } = useStore()
+  const catalogue = useMemo(() => mergeExercises(customExercises), [customExercises])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(ALL)
   const [focus, setFocus] = useState(ALL)
@@ -27,7 +31,7 @@ export default function Library() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return exercises
+    return catalogue
       .filter(exercise => {
         if (category !== ALL && exercise.category !== category) return false
         if (focus !== ALL && !exercise.focus.includes(focus)) return false
@@ -55,7 +59,7 @@ export default function Library() {
         return true
       })
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [query, category, focus, muscle, equipment, level, quiet, noEquipment, smallSpace, lowImpact])
+  }, [catalogue, query, category, focus, muscle, equipment, level, quiet, noEquipment, smallSpace, lowImpact])
 
   const mapValues = useMemo(() => accumulateMuscles(filtered), [filtered])
 
@@ -90,8 +94,9 @@ export default function Library() {
           <p className="eyebrow">The library</p>
           <h1>Every movement, explained.</h1>
           <p className="page-lede">
-            {exercises.length} exercises you can do at home. Search by name or body
-            part, or narrow things down until the list feels possible.
+            {catalogue.length} exercises you can do at home. Search by name or body
+            part, or narrow things down until the list feels possible. Add your own
+            movement when the library does not have the one you need.
           </p>
         </div>
         <div className="page-head-figure" aria-hidden="true">
@@ -116,6 +121,9 @@ export default function Library() {
             </button>
           )}
         </label>
+        <Link to="/library/custom/new" className="btn btn-primary btn-small">
+          <Plus size={15} /> New exercise
+        </Link>
       </div>
 
       <div className="filter-panel">

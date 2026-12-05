@@ -1,4 +1,5 @@
 import { Heart } from '@phosphor-icons/react'
+import CustomExerciseFigure from './CustomExerciseFigure.jsx'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import { EQUIPMENT } from '../data/exercises.js'
 import { Link } from '../lib/router.jsx'
@@ -14,7 +15,11 @@ export default function ExerciseCard({ exercise, compact = false }) {
   return (
     <article className={'ex-card' + (compact ? ' ex-card-compact' : '')}>
       <Link to={`/exercise/${exercise.id}`} className="ex-card-figure" aria-label={exercise.name}>
-        <ExerciseFigure exercise={exercise} mat={false} />
+        {exercise.custom ? (
+          <CustomExerciseFigure exercise={exercise} compact />
+        ) : (
+          <ExerciseFigure exercise={exercise} mat={false} />
+        )}
       </Link>
       <button
         type="button"
@@ -27,7 +32,8 @@ export default function ExerciseCard({ exercise, compact = false }) {
       </button>
       <div className="ex-card-body">
         <p className="eyebrow">
-          {exercise.category} <span aria-hidden="true">/</span> Level {exercise.level}
+          {exercise.custom ? `Custom · ${exercise.category}` : exercise.category}{' '}
+          <span aria-hidden="true">/</span> Level {exercise.level}
         </p>
         <h3>
           <Link to={`/exercise/${exercise.id}`}>{exercise.name}</Link>

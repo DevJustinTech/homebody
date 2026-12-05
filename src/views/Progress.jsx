@@ -11,7 +11,7 @@ import {
 } from '@phosphor-icons/react'
 import BodyMap, { MuscleLegend } from '../components/BodyMap.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
-import { exerciseById } from '../data/exercises.js'
+import { findExercise } from '../data/exercises.js'
 import { muscleLabel } from '../data/muscles.js'
 import { Link } from '../lib/router.jsx'
 import {
@@ -24,6 +24,13 @@ import {
   totalMinutes,
   weekSummary,
 } from '../lib/stats.js'
+import {
+  bodyweightRange,
+  formatWeight,
+  fromKg,
+  toKg,
+  unitLabel,
+} from '../lib/units.js'
 import {
   logBodyweight,
   removeBodyweight,
@@ -46,10 +53,10 @@ function formatTime(value) {
   })
 }
 
-function WeightChart({ entries }) {
+function WeightChart({ entries, units }) {
   const points = entries.slice(0, 12).reverse()
   if (points.length === 0) return null
-  const values = points.map(entry => entry.kg)
+  const values = points.map(entry => fromKg(entry.kg, units))
   const min = Math.min(...values) - 1
   const max = Math.max(...values) + 1
   const width = 320
@@ -57,21 +64,30 @@ function WeightChart({ entries }) {
   const pad = 12
   const x = index => pad + (index / Math.max(1, points.length - 1)) * (width - pad * 2)
   const y = value => height - pad - ((value - min) / Math.max(1, max - min)) * (height - pad * 2)
-  const line = points.map((entry, index) => `${x(index)},${y(entry.kg)}`).join(' ')
+  const line = points.map((entry, index) => `${x(index)},${y(fromKg(entry.kg, units))}`).join(' ')
 
   return (
     <svg
       className="weight-chart"
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`Bodyweight from ${points[0].kg} to ${points[points.length - 1].kg} kilograms`}
+      aria-label={`Bodyweight from ${formatWeight(points[0].kg, units)} to ${formatWeight(
+        points[points.length - 1].kg,
+        units,
+      )}`}
     >
       <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.6" />
       {points.map((entry, index) => (
-        <circle key={entry.id} cx={x(index)} cy={y(entry.kg)} r="2.6" fill="currentColor">
+        <circle
+          key={entry.id}
+          cx={x(index)}
+          cy={y(fromKg(entry.kg, units))}
+          r="2.6"
+          fill="currentColor"
+        >
           <title>
             {new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ·{' '}
-            {entry.kg} kg
+            {formatWeight(entry.kg, units)}
           </title>
         </circle>
       ))}
@@ -80,7 +96,8 @@ function WeightChart({ entries }) {
 }
 
 export default function Progress() {
-  const { logs, favorites, bodyweight, settings } = useStore()
+  const { logs, favorites, bodyweight, settings, customExercises } = useStore()
+  const units = settings.units
   const [range, setRange] = useState('month')
   const [weight, setWeight] = useState('')
   const stats = {
@@ -88,23 +105,28 @@ export default function Progress() {
     totalMinutes: totalMinutes(logs),
     streak: dayStreak(logs),
   }
-  const saved = favorites.map(id => exerciseById[id]).filter(Boolean)
+  const saved = favorites
+    .map(id => findExercise(id, customExercises))
+    .filter(Boolean)
   const week = weekSummary(logs, settings.weekStart)
   const maxWeek = Math.max(10, ...week.days.map(day => day.minutes))
   const weekEmpty = week.minutes === 0
   const heat = heatmapWeeks(logs, 20, settings.weekStart)
   const heatMax = Math.max(30, ...heat.flatMap(column => column.days.map(day => day.minutes)))
   const days = range === 'week' ? 7 : range === 'month' ? 30 : 0
-  const balance = muscleVolume(logs, { days })
-  const bests = personalBests(logs, 6)
+  const balance = muscleVolume(logs, { days, customExercises })
+  const bests = personalBests(logs, 6, customExercises)
   const latestWeight = bodyweight[0]
   const previousWeight = bodyweight[1]
   const weightDelta =
-    latestWeight && previousWeight ? latestWeight.kg - previousWeight.kg : null
+    latestWeight && previousWeight
+      ? fromKg(latestWeight.kg - previousWeight.kg, units)
+      : null
+  const weightRange = bodyweightRange(units)
 
   function submitWeight(event) {
     event.preventDefault()
-    if (logBodyweight(weight)) setWeight('')
+    if (logBodyweight(toKg(weight, units))) setWeight('')
   }
 
   return (
@@ -278,23 +300,29 @@ export default function Progress() {
           {latestWeight ? (
             <>
               <div className="weight-latest">
-                <strong>{latestWeight.kg}<span>kg</span></strong>
+                <strong>
+                  {fromKg(latestWeight.kg, units).toLocaleString(undefined, {
+                    maximumFractionDigits: 1,
+                  })}
+                  <span>{unitLabel(units)}</span>
+                </strong>
                 {weightDelta !== null && (
                   <span className={'weight-delta' + (weightDelta > 0 ? ' is-up' : ' is-down')}>
-                    {weightDelta > 0 ? '+' : ''}{weightDelta.toFixed(1)} kg since last entry
+                    {weightDelta > 0 ? '+' : ''}{weightDelta.toFixed(1)}{' '}
+                    {unitLabel(units)} since last entry
                   </span>
                 )}
               </div>
-              <WeightChart entries={bodyweight} />
+              <WeightChart entries={bodyweight} units={units} />
               <ul className="weight-list">
                 {bodyweight.slice(0, 3).map(entry => (
                   <li key={entry.id}>
                     <span>{formatDate(entry.date)}</span>
-                    <strong>{entry.kg} kg</strong>
+                    <strong>{formatWeight(entry.kg, units)}</strong>
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label={`Remove ${entry.kg} kg entry`}
+                      aria-label={`Remove ${formatWeight(entry.kg, units)} entry`}
                       onClick={() => removeBodyweight(entry.id)}
                     >
                       <Trash size={14} />
@@ -312,18 +340,18 @@ export default function Progress() {
 
           <form className="weight-form" onSubmit={submitWeight}>
             <label>
-              <span className="sr-only">Bodyweight in kilograms</span>
+              <span className="sr-only">Bodyweight in {unitLabel(units)}</span>
               <input
                 type="number"
                 inputMode="decimal"
-                min="20"
-                max="400"
-                step="0.1"
+                min={weightRange.min}
+                max={weightRange.max}
+                step={weightRange.step}
                 value={weight}
                 onChange={event => setWeight(event.target.value)}
-                placeholder="Today's weight"
+                placeholder={`Today's weight (${unitLabel(units)})`}
               />
-              <em>kg</em>
+              <em>{unitLabel(units)}</em>
             </label>
             <button type="submit" className="btn btn-primary btn-small" disabled={!weight}>
               <Plus size={14} /> Log
@@ -348,7 +376,7 @@ export default function Progress() {
                   <strong>{exercise.name}</strong>
                   <span>{sessions} {sessions === 1 ? 'session' : 'sessions'}</span>
                 </Link>
-                <span className="bests-set">{formatSet(best.set)}</span>
+                <span className="bests-set">{formatSet(best.set, units)}</span>
                 <span className="bests-date">{formatDate(best.log.date)}</span>
               </li>
             ))}
@@ -393,7 +421,9 @@ export default function Progress() {
                   <p>
                     {log.context}
                     {log.minutes ? ` · ${log.minutes} min` : ''}
-                    {log.sets ? ` · ${log.sets} sets` : ''}
+                    {log.sets
+                      ? ` · ${log.sets} ${log.sets === 1 ? 'set' : 'sets'}`
+                      : ''}
                   </p>
                 </div>
                 <div className="log-ex">

@@ -12,14 +12,22 @@ import {
   SpeakerSlash,
   X,
 } from '@phosphor-icons/react'
+import CustomExerciseFigure from '../components/CustomExerciseFigure.jsx'
 import ClipFigure from '../rig/ClipFigure.jsx'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import { clipFor } from '../rig/clips.js'
-import { exerciseById, EQUIPMENT } from '../data/exercises.js'
+import { findExercise, EQUIPMENT } from '../data/exercises.js'
 import { programById, sessionExercises } from '../data/programs.js'
 import { quickById } from '../data/quick.js'
 import { Link, navigate } from '../lib/router.jsx'
-import { formatSet, exerciseSummary, targetSeconds } from '../lib/stats.js'
+import {
+  formatSet,
+  formatSuggestion,
+  exerciseSummary,
+  nextSetSuggestion,
+  targetSeconds,
+} from '../lib/stats.js'
+import { toKg, unitLabel, weightValue } from '../lib/units.js'
 import { logWorkout, markRecent, setSettings, useStore } from '../lib/store.js'
 import { beep } from '../lib/sound.js'
 
@@ -35,7 +43,7 @@ function targetReps(reps) {
   return match ? Number(match[0]) : 0
 }
 
-function resolvePlayable(mode, param, sub, routines) {
+function resolvePlayable(mode, param, sub, routines, customExercises) {
   if (mode === 'program') {
     const program = programById[param]
     const session = program?.sessions.find(item => item.id === sub)
@@ -80,7 +88,7 @@ function resolvePlayable(mode, param, sub, routines) {
     }
   }
   if (mode === 'single') {
-    const exercise = exerciseById[param]
+    const exercise = findExercise(param, customExercises)
     if (!exercise) return null
     return {
       title: exercise.name,
@@ -101,14 +109,14 @@ function resolvePlayable(mode, param, sub, routines) {
 }
 
 export default function Player({ mode, param, sub }) {
-  const { settings, routines, logs } = useStore()
+  const { settings, routines, logs, customExercises } = useStore()
   const playable = useMemo(
-    () => resolvePlayable(mode, param, sub, routines),
-    [mode, param, sub, routines],
+    () => resolvePlayable(mode, param, sub, routines, customExercises),
+    [mode, param, sub, routines, customExercises],
   )
   const items = useMemo(
-    () => (playable ? sessionExercises(playable.session) : []),
-    [playable],
+    () => (playable ? sessionExercises(playable.session, customExercises) : []),
+    [playable, customExercises],
   )
   const totalSets = useMemo(() => items.reduce((n, item) => n + item.sets, 0), [items])
 
@@ -132,14 +140,36 @@ export default function Player({ mode, param, sub }) {
   const done = phase === 'done'
   const isTimed = targetSeconds(current?.reps) > 0
   const lastTime = current ? exerciseSummary(logs, current.id).last : null
+  const suggestion = current
+    ? nextSetSuggestion(logs, current.id, {
+        reps: current.reps,
+        work: current.work,
+      })
+    : null
 
-  // Each new work set starts from the target. The inputs are there to tell the
-  // truth when the set went differently, not to make logging a second job.
+  // Each new work set starts from the target. The load field is prefilled from
+  // the last set only as a suggestion; the routine's own target is untouched.
   useEffect(() => {
     if (phase !== 'work' || !current) return
-    setActualReps(String(targetReps(current.reps)))
-    setActualLoad('')
-  }, [index, set, phase, current])
+    setActualReps(
+      suggestion?.suggestedReps > 0 && targetSeconds(current.reps) === 0
+        ? String(suggestion.suggestedReps)
+        : String(targetReps(current.reps)),
+    )
+    setActualLoad(
+      suggestion?.suggestedLoad > 0
+        ? weightValue(suggestion.suggestedLoad, settings.units)
+        : '',
+    )
+  }, [
+    index,
+    set,
+    phase,
+    current,
+    suggestion?.suggestedLoad,
+    suggestion?.suggestedReps,
+    settings.units,
+  ])
 
   const recordSet = useCallback(() => {
     if (!current) return
@@ -152,10 +182,10 @@ export default function Player({ mode, param, sub }) {
     entry.sets.push({
       reps: timed ? 0 : Math.max(0, Number(actualReps) || targetReps(current.reps)),
       seconds: timed ? Math.max(1, Math.round(current.work)) : 0,
-      load: Math.max(0, Number(actualLoad) || 0),
+      load: Math.max(0, Math.round(toKg(actualLoad, settings.units) * 100) / 100),
     })
     if (!entriesRef.current.includes(entry)) entriesRef.current.push(entry)
-  }, [current, actualReps, actualLoad])
+  }, [current, actualReps, actualLoad, settings.units])
 
   const finish = useCallback(() => {
     if (finishedRef.current) return
@@ -267,9 +297,21 @@ export default function Player({ mode, param, sub }) {
     finishedRef.current = false
     entriesRef.current = []
     setLoggedEntries([])
-    setActualReps(String(targetReps(items[0]?.reps)))
-    setActualLoad('')
-  }, [items])
+    const first = items[0]
+    const firstSuggestion = first
+      ? nextSetSuggestion(logs, first.id, { reps: first.reps, work: first.work })
+      : null
+    setActualReps(
+      firstSuggestion?.suggestedReps > 0 && targetSeconds(first?.reps) === 0
+        ? String(firstSuggestion.suggestedReps)
+        : String(targetReps(first?.reps)),
+    )
+    setActualLoad(
+      firstSuggestion?.suggestedLoad > 0
+        ? weightValue(firstSuggestion.suggestedLoad, settings.units)
+        : '',
+    )
+  }, [items, logs, settings.units])
 
   // Keyboard controls. Ignore them while typing.
   useEffect(() => {
@@ -336,7 +378,10 @@ export default function Player({ mode, param, sub }) {
           <div className="done-stats">
             <div><strong>{formatClock(elapsed)}</strong><span>time</span></div>
             <div><strong>{totalSets}</strong><span>sets</span></div>
-            <div><strong>{totalExercises}</strong><span>exercises</span></div>
+            <div>
+              <strong>{totalExercises}</strong>
+              <span>{totalExercises === 1 ? 'exercise' : 'exercises'}</span>
+            </div>
           </div>
           {loggedEntries.length > 0 && (
             <div className="done-log">
@@ -345,7 +390,7 @@ export default function Player({ mode, param, sub }) {
                 {loggedEntries.map(entry => (
                   <li key={entry.exerciseId}>
                     <strong>{entry.name}</strong>
-                    <span>{entry.sets.map(formatSet).join(' · ')}</span>
+                    <span>{entry.sets.map(set => formatSet(set, settings.units)).join(' · ')}</span>
                   </li>
                 ))}
               </ul>
@@ -414,7 +459,7 @@ export default function Player({ mode, param, sub }) {
           <span style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="player-progress-meta">
-          <span>{doneSets} of {totalSets} sets</span>
+          <span>{doneSets} of {totalSets} {totalSets === 1 ? 'set' : 'sets'}</span>
           <span>{Math.round(progress * 100)}%</span>
         </div>
       </div>
@@ -427,7 +472,9 @@ export default function Player({ mode, param, sub }) {
             </span>
             <span className="player-set">Set {set} / {current.sets}</span>
           </div>
-          {clipFor(preview) ? (
+          {preview.custom ? (
+            <CustomExerciseFigure exercise={preview} />
+          ) : clipFor(preview) ? (
             <ClipFigure exercise={preview} playing={!paused} />
           ) : (
             <ExerciseFigure exercise={preview} playing={!paused} mat={false} />
@@ -452,7 +499,10 @@ export default function Player({ mode, param, sub }) {
               <p className="player-reps">{isTimed ? `${current.work} sec` : current.reps}</p>
               {lastTime?.entry?.sets?.length > 0 && (
                 <p className="player-last">
-                  Last time: {lastTime.entry.sets.map(formatSet).join(' · ')}
+                  Last time: {lastTime.entry.sets.map(set => formatSet(set, settings.units)).join(' · ')}
+                  {suggestion && (
+                    <strong> · Next: {formatSuggestion(suggestion, settings.units)}</strong>
+                  )}
                 </p>
               )}
               <div className="set-log">
@@ -477,13 +527,13 @@ export default function Player({ mode, param, sub }) {
                     type="number"
                     inputMode="decimal"
                     min="0"
-                    step="0.5"
+                    step={settings.units === 'imperial' ? '1' : '0.5'}
                     value={actualLoad}
                     onChange={event => setActualLoad(event.target.value)}
                     placeholder="0"
-                    aria-label="Added load in kilograms"
+                    aria-label={`Added load in ${unitLabel(settings.units)}`}
                   />
-                  <em>kg</em>
+                  <em>{unitLabel(settings.units)}</em>
                 </label>
               </div>
             </>

@@ -1,11 +1,21 @@
-import { ArrowLeft, ArrowRight, Clock, Play, Stack } from '@phosphor-icons/react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  Play,
+  Stack,
+} from '@phosphor-icons/react'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import { EQUIPMENT, exerciseById } from '../data/exercises.js'
 import { programById, sessionExercises, sessionMinutes } from '../data/programs.js'
 import { Link } from '../lib/router.jsx'
 import { LEVELS } from '../data/exercises.js'
+import { programProgress } from '../lib/stats.js'
+import { useStore } from '../lib/store.js'
 
 export default function ProgramDetail({ id }) {
+  const { logs } = useStore()
   const program = programById[id]
 
   if (!program) {
@@ -21,6 +31,7 @@ export default function ProgramDetail({ id }) {
   const equipment = program.equipment.length
     ? program.equipment.map(key => EQUIPMENT[key]).join(', ')
     : 'No equipment'
+  const progress = programProgress(program, logs)
 
   return (
     <div className="page program-detail">
@@ -38,7 +49,49 @@ export default function ProgramDetail({ id }) {
             <span><Stack size={16} /> {program.sessions.length} sessions</span>
             <span><Clock size={16} /> {program.sessions.reduce((n, s) => n + sessionMinutes(s), 0)} min total</span>
             <span>{equipment}</span>
+            {progress.started && (
+              <span>
+                <Check size={16} /> {progress.count} of {progress.total} done
+              </span>
+            )}
           </div>
+          {progress.started ? (
+            <div className="program-continue">
+              <div className="program-progress-bar" aria-hidden="true">
+                <span
+                  style={{
+                    width: `${Math.round((progress.count / Math.max(1, progress.total)) * 100)}%`,
+                  }}
+                />
+              </div>
+              {progress.complete ? (
+                <p>
+                  Every session is done. Repeat any of them, or start another program.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Next unfinished session: <strong>{progress.next?.name}</strong>.
+                  </p>
+                  <Link
+                    to={`/play/program/${program.id}/${progress.next.id}`}
+                    className="btn btn-primary btn-small"
+                  >
+                    <Play size={14} weight="fill" /> Continue with {progress.next.name}
+                  </Link>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="program-continue">
+              <Link
+                to={`/play/program/${program.id}/${program.sessions[0]?.id}`}
+                className="btn btn-primary btn-small"
+              >
+                <Play size={14} weight="fill" /> Start with {program.sessions[0]?.name}
+              </Link>
+            </div>
+          )}
         </div>
         <div className="program-hero-figure">
           <ExerciseFigure exercise={exerciseById[program.sessions[0]?.exercises[0]?.id]} mat={false} />
@@ -58,14 +111,31 @@ export default function ProgramDetail({ id }) {
         {program.sessions.map((session, index) => {
           const items = sessionExercises(session)
           const first = items[0]
+          const done = progress.done.has(session.id)
+          const isNext = !progress.complete && progress.next?.id === session.id
           return (
-            <article key={session.id} className="session-row">
+            <article
+              key={session.id}
+              className={
+                'session-row' +
+                (done ? ' is-done' : '') +
+                (isNext ? ' is-next' : '')
+              }
+            >
               <div className="session-index">{String(index + 1).padStart(2, '0')}</div>
               <div className="session-figure">
                 {first && <ExerciseFigure exercise={first} mat={false} />}
               </div>
               <div className="session-copy">
-                <p className="eyebrow">{session.focus}</p>
+                <p className="eyebrow">
+                  {session.focus}
+                  {isNext && <span className="session-badge">Next up</span>}
+                  {done && !isNext && (
+                    <span className="session-badge is-done">
+                      <Check size={11} weight="bold" /> Done
+                    </span>
+                  )}
+                </p>
                 <h3>{session.name}</h3>
                 <p className="session-exercises">
                   {items.slice(0, 4).map(item => item.name).join(' · ')}
@@ -78,7 +148,7 @@ export default function ProgramDetail({ id }) {
                   to={`/play/program/${program.id}/${session.id}`}
                   className="btn btn-primary btn-small"
                 >
-                  <Play size={14} weight="fill" /> Start
+                  <Play size={14} weight="fill" /> {done ? 'Repeat' : 'Start'}
                 </Link>
               </div>
             </article>

@@ -1435,3 +1435,24 @@ export const exercises = [
 export const exerciseById = Object.fromEntries(exercises.map(e => [e.id, e]))
 
 export const exerciseCount = exercises.length
+
+// Custom exercises live in the store, not in this file. These helpers merge the
+// two catalogues at read time so a custom movement behaves like any other one
+// without mutating the hand-written data.
+export function mergeExercises(customExercises = []) {
+  return [...exercises, ...(Array.isArray(customExercises) ? customExercises : [])]
+}
+
+export function exerciseMap(customExercises = []) {
+  return Object.fromEntries(mergeExercises(customExercises).map(e => [e.id, e]))
+}
+
+export function findExercise(id, customExercises = []) {
+  return (
+    exerciseById[id] ||
+    (Array.isArray(customExercises)
+      ? customExercises.find(exercise => exercise.id === id)
+      : null) ||
+    null
+  )
+}

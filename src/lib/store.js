@@ -6,6 +6,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { dayKey } from './stats.js'
+import { normalizeCustomExercise } from './customExercises.js'
 
 const KEY = 'homebody.v2'
 const LEGACY_KEY = 'homebody.v1'
@@ -17,6 +18,7 @@ const defaults = {
     sound: true,
     reduceMotion: false,
     units: 'metric',
+    weekStart: 1,
   },
   profile: { name: '' },
   favorites: [],
@@ -33,7 +35,14 @@ function normalize(parsed) {
     ...defaults,
     ...parsed,
     version: 2,
-    settings: { ...defaults.settings, ...(parsed.settings || {}) },
+    settings: {
+      ...defaults.settings,
+      ...(parsed.settings || {}),
+      units: parsed.settings?.units === 'imperial' ? 'imperial' : 'metric',
+      weekStart: [1, 2, 3, 4, 5, 6, 7].includes(Number(parsed.settings?.weekStart))
+        ? Number(parsed.settings.weekStart)
+        : 1,
+    },
     profile: { ...defaults.profile, ...(parsed.profile || {}) },
     favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
     recent: Array.isArray(parsed.recent) ? parsed.recent : [],
@@ -47,7 +56,11 @@ function normalize(parsed) {
         }))
       : [],
     bodyweight: Array.isArray(parsed.bodyweight) ? parsed.bodyweight : [],
-    customExercises: Array.isArray(parsed.customExercises) ? parsed.customExercises : [],
+    customExercises: Array.isArray(parsed.customExercises)
+      ? parsed.customExercises
+          .map(normalizeCustomExercise)
+          .filter(exercise => exercise.name)
+      : [],
   }
 }
 
@@ -164,6 +177,39 @@ export function deleteRoutine(id) {
     weekPlan: Object.fromEntries(
       Object.entries(s.weekPlan).filter(([, routineId]) => routineId !== id),
     ),
+  }))
+}
+
+export function saveCustomExercise(input) {
+  const now = new Date().toISOString()
+  const exercise = normalizeCustomExercise({
+    ...input,
+    id: input.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: input.createdAt || now,
+    updatedAt: now,
+  })
+  update(s => {
+    const exists = s.customExercises.some(item => item.id === exercise.id)
+    return {
+      ...s,
+      customExercises: exists
+        ? s.customExercises.map(item => (item.id === exercise.id ? exercise : item))
+        : [exercise, ...s.customExercises],
+    }
+  })
+  return exercise
+}
+
+export function deleteCustomExercise(id) {
+  update(s => ({
+    ...s,
+    customExercises: s.customExercises.filter(exercise => exercise.id !== id),
+    routines: s.routines.map(routine => ({
+      ...routine,
+      exercises: routine.exercises.filter(item => item.id !== id),
+    })),
+    favorites: s.favorites.filter(exerciseId => exerciseId !== id),
+    recent: s.recent.filter(exerciseId => exerciseId !== id),
   }))
 }
 

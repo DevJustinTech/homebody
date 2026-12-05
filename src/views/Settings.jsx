@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  CalendarBlank,
   Desktop,
   DownloadSimple,
   Info,
   Moon,
   PersonSimple,
+  Scales,
   SpeakerHigh,
   Sun,
   Trash,
   UploadSimple,
 } from '@phosphor-icons/react'
+import { WEEKDAYS } from '../lib/stats.js'
 import {
   clearHistory,
   exportData,
@@ -110,6 +113,49 @@ export default function Settings() {
               </button>
             ))}
           </div>
+        </section>
+
+        <section className="settings-block">
+          <div className="settings-block-head">
+            <h2>Training</h2>
+            <p>How the week is laid out and how weight is shown.</p>
+          </div>
+          <div className="settings-training">
+            <label className="field">
+              <span><CalendarBlank size={14} /> Week starts on</span>
+              <select
+                value={settings.weekStart}
+                onChange={event => setSettings({ weekStart: Number(event.target.value) })}
+              >
+                {WEEKDAYS.map(day => (
+                  <option key={day.id} value={day.id}>{day.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="field">
+              <span><Scales size={14} /> Weight units</span>
+              <div className="segmented" role="group" aria-label="Weight units">
+                <button
+                  type="button"
+                  className={settings.units === 'metric' ? 'is-on' : ''}
+                  onClick={() => setSettings({ units: 'metric' })}
+                >
+                  Metric (kg)
+                </button>
+                <button
+                  type="button"
+                  className={settings.units === 'imperial' ? 'is-on' : ''}
+                  onClick={() => setSettings({ units: 'imperial' })}
+                >
+                  Imperial (lb)
+                </button>
+              </div>
+            </div>
+          </div>
+          <p className="settings-note">
+            Weights are stored in kilograms either way, so switching units never
+            changes the numbers in your history.
+          </p>
         </section>
 
         <section className="settings-block">

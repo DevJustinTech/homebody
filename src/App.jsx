@@ -5,6 +5,7 @@ import { parseRoute, useRoute, useScrollTop } from './lib/router.jsx'
 import { useStore } from './lib/store.js'
 import Home from './views/Home.jsx'
 import Library from './views/Library.jsx'
+import CustomExerciseEditor from './views/CustomExerciseEditor.jsx'
 import ExerciseDetail from './views/ExerciseDetail.jsx'
 import Plan from './views/Plan.jsx'
 import RoutineEditor from './views/RoutineEditor.jsx'
@@ -63,7 +64,12 @@ export default function App() {
       view = <Home />
       break
     case 'library':
-      view = <Library />
+      view =
+        param === 'custom' ? (
+          <CustomExerciseEditor key={sub || 'new'} id={sub || 'new'} />
+        ) : (
+          <Library />
+        )
       break
     case 'exercise':
       view = <ExerciseDetail id={param} />

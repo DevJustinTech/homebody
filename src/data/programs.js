@@ -4,7 +4,7 @@
 // Keep this file plain data. Anything that needs to be computed (duration,
 // equipment, level) is derived below so there is one source of truth.
 
-import { exerciseById } from './exercises.js'
+import { exerciseMap } from './exercises.js'
 
 const s = (id, name, focus, exercises) => ({ id, name, focus, exercises })
 
@@ -497,10 +497,11 @@ export const programs = [
 
 export const programById = Object.fromEntries(programs.map(p => [p.id, p]))
 
-export function sessionExercises(session) {
+export function sessionExercises(session, customExercises = []) {
+  const catalogue = exerciseMap(customExercises)
   return session.exercises
     .map(item => {
-      const exercise = exerciseById[item.id]
+      const exercise = catalogue[item.id]
       if (!exercise) return null
       return {
         ...exercise,
@@ -514,15 +515,15 @@ export function sessionExercises(session) {
     .filter(Boolean)
 }
 
-export function sessionSeconds(session) {
-  return sessionExercises(session).reduce(
+export function sessionSeconds(session, customExercises = []) {
+  return sessionExercises(session, customExercises).reduce(
     (total, e) => total + e.sets * (e.work + e.rest),
     0,
   )
 }
 
-export function sessionMinutes(session) {
-  return Math.max(1, Math.round(sessionSeconds(session) / 60))
+export function sessionMinutes(session, customExercises = []) {
+  return Math.max(1, Math.round(sessionSeconds(session, customExercises) / 60))
 }
 
 export function programMinutes(program) {

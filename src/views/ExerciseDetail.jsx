@@ -5,19 +5,31 @@ import {
   Check,
   Heart,
   Pause,
+  PencilSimple,
   Play,
   Plus,
   SpeakerHigh,
   SpeakerSlash,
 } from '@phosphor-icons/react'
 import BodyMap from '../components/BodyMap.jsx'
+import CustomExerciseFigure from '../components/CustomExerciseFigure.jsx'
 import ClipFigure from '../rig/ClipFigure.jsx'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import { clipFor } from '../rig/clips.js'
 import ExerciseCard from '../components/ExerciseCard.jsx'
-import { EQUIPMENT, LEVELS, exerciseById, exercises } from '../data/exercises.js'
+import {
+  EQUIPMENT,
+  LEVELS,
+  findExercise,
+  mergeExercises,
+} from '../data/exercises.js'
 import { musclesFor } from '../data/muscles.js'
-import { exerciseSummary, formatSet } from '../lib/stats.js'
+import {
+  exerciseSummary,
+  formatSet,
+  formatSuggestion,
+  nextSetSuggestion,
+} from '../lib/stats.js'
 import { Link } from '../lib/router.jsx'
 import {
   addExerciseToRoutine,
@@ -27,8 +39,9 @@ import {
 } from '../lib/store.js'
 
 export default function ExerciseDetail({ id }) {
-  const exercise = exerciseById[id]
-  const { favorites, routines, logs } = useStore()
+  const { favorites, routines, logs, settings, customExercises } = useStore()
+  const exercise = findExercise(id, customExercises)
+  const catalogue = mergeExercises(customExercises)
   const [playing, setPlaying] = useState(true)
   const [routineTarget, setRoutineTarget] = useState(() => routines[0]?.id || '')
   const [added, setAdded] = useState(false)
@@ -44,7 +57,8 @@ export default function ExerciseDetail({ id }) {
   }
 
   const saved = favorites.includes(exercise.id)
-  const related = exercises
+  const units = settings.units
+  const related = catalogue
     .filter(item => item.id !== exercise.id && item.focus.some(f => exercise.focus.includes(f)))
     .slice(0, 4)
   const equipment = exercise.equipment.length
@@ -52,6 +66,10 @@ export default function ExerciseDetail({ id }) {
     : ['No equipment']
   const muscles = musclesFor(exercise)
   const history = exerciseSummary(logs, exercise.id)
+  const suggestion = nextSetSuggestion(logs, exercise.id, {
+    reps: exercise.reps,
+    work: exercise.work,
+  })
   const targetId = routines.some(item => item.id === routineTarget)
     ? routineTarget
     : routines[0]?.id || ''
@@ -84,14 +102,20 @@ export default function ExerciseDetail({ id }) {
               </button>
             </div>
           </div>
-          {clipFor(exercise) ? (
+          {exercise.custom ? (
+            <CustomExerciseFigure exercise={exercise} />
+          ) : clipFor(exercise) ? (
             <ClipFigure exercise={exercise} playing={playing} />
           ) : (
             <ExerciseFigure exercise={exercise} playing={playing} mat={false} />
           )}
           <div className="figure-caption">
             <span className="figure-caption-text">
-              {playing ? 'Playing on a loop' : 'Paused on the clearest frame'}
+              {exercise.custom
+                ? 'Custom exercise · no demo animation'
+                : playing
+                  ? 'Playing on a loop'
+                  : 'Paused on the clearest frame'}
             </span>
             <span className="figure-caption-meta">{exercise.position}</span>
           </div>
@@ -119,6 +143,11 @@ export default function ExerciseDetail({ id }) {
               <Heart size={17} weight={saved ? 'fill' : 'regular'} />
               {saved ? 'Saved' : 'Save'}
             </button>
+            {exercise.custom && (
+              <Link to={`/library/custom/${exercise.id}`} className="btn btn-quiet">
+                <PencilSimple size={16} /> Edit
+              </Link>
+            )}
           </div>
 
           {routines.length > 0 ? (
@@ -145,8 +174,16 @@ export default function ExerciseDetail({ id }) {
           <dl className="fact-list">
             <div>
               <dt>Suggested</dt>
-              <dd>{exercise.sets} sets · {exercise.reps}</dd>
+              <dd>
+                {exercise.sets} {exercise.sets === 1 ? 'set' : 'sets'} · {exercise.reps}
+              </dd>
             </div>
+            {suggestion && (
+              <div>
+                <dt>Next time</dt>
+                <dd>{formatSuggestion(suggestion, units)}</dd>
+              </div>
+            )}
             <div>
               <dt>Work / rest</dt>
               <dd>{exercise.work}s / {exercise.rest}s</dd>
@@ -240,7 +277,7 @@ export default function ExerciseDetail({ id }) {
           <div className="history-layout">
             <div className="history-best">
               <p className="eyebrow">Best set</p>
-              <strong>{formatSet(history.best?.set)}</strong>
+              <strong>{formatSet(history.best?.set, units)}</strong>
               <span>
                 {history.best
                   ? new Date(history.best.log.date).toLocaleDateString(undefined, {
@@ -250,6 +287,12 @@ export default function ExerciseDetail({ id }) {
                     })
                   : ''}
               </span>
+              {suggestion && (
+                <span className="history-next">
+                  Last: {formatSet(suggestion.last.set, units)} · Next:{' '}
+                  {formatSuggestion(suggestion, units)}
+                </span>
+              )}
             </div>
             <ul className="history-list">
               {history.history.slice(0, 6).map(({ log, entry }) => (
@@ -262,8 +305,8 @@ export default function ExerciseDetail({ id }) {
                   </span>
                   <strong>
                     {entry?.sets?.length
-                      ? entry.sets.map(formatSet).join(' · ')
-                      : `${log.sets || '—'} sets`}
+                      ? entry.sets.map(set => formatSet(set, units)).join(' · ')
+                      : `${log.sets || '—'} ${log.sets === 1 ? 'set' : 'sets'}`}
                   </strong>
                   <em>{log.name}</em>
                 </li>

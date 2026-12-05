@@ -2,8 +2,9 @@
 // exercise pages agree with each other, and keeps the store free of business
 // rules.
 
-import { exerciseById } from '../data/exercises.js'
+import { exerciseMap } from '../data/exercises.js'
 import { MUSCLE_ORDER, musclesFor } from '../data/muscles.js'
+import { formatWeight } from './units.js'
 
 export const WEEKDAYS = [
   { id: 1, short: 'Mon', name: 'Monday' },
@@ -152,13 +153,14 @@ export function setsForLog(log) {
   )
 }
 
-export function muscleVolume(logs, { days = 30 } = {}) {
+export function muscleVolume(logs, { days = 30, customExercises = [] } = {}) {
   const since = days > 0 ? Date.now() - days * 86400000 : 0
+  const catalogue = exerciseMap(customExercises)
   const totals = {}
   for (const log of logs) {
     if (new Date(log.date).getTime() < since) continue
     for (const { exerciseId } of setsForLog(log)) {
-      const exercise = exerciseById[exerciseId]
+      const exercise = catalogue[exerciseId]
       if (!exercise) continue
       for (const [muscle, credit] of Object.entries(musclesFor(exercise))) {
         totals[muscle] = (totals[muscle] || 0) + credit
@@ -188,6 +190,7 @@ export function exerciseHistory(logs, exerciseId) {
       return { log, entry: entry || null }
     })
     .filter(Boolean)
+    .sort((a, b) => new Date(b.log.date) - new Date(a.log.date))
 }
 
 export function setScore(set) {
@@ -220,22 +223,23 @@ export function exerciseSummary(logs, exerciseId) {
   }
 }
 
-export function formatSet(set) {
+export function formatSet(set, units = 'metric') {
   if (!set) return ''
   const load = Number(set.load) || 0
   const reps = Number(set.reps) || 0
   const seconds = Number(set.seconds) || 0
-  if (seconds) return `${seconds} sec${load ? ` · ${load} kg` : ''}`
-  if (reps) return `${reps} rep${reps === 1 ? '' : 's'}${load ? ` · ${load} kg` : ''}`
+  if (seconds) return `${seconds} sec${load ? ` · ${formatWeight(load, units)}` : ''}`
+  if (reps) return `${reps} rep${reps === 1 ? '' : 's'}${load ? ` · ${formatWeight(load, units)}` : ''}`
   return 'Logged set'
 }
 
-export function formatLogSets(entry) {
+export function formatLogSets(entry, units = 'metric') {
   if (!entry?.sets?.length) return ''
-  return entry.sets.map(formatSet).join(' · ')
+  return entry.sets.map(set => formatSet(set, units)).join(' · ')
 }
 
-export function personalBests(logs, limit = 6) {
+export function personalBests(logs, limit = 6, customExercises = []) {
+  const catalogue = exerciseMap(customExercises)
   const ids = new Set()
   for (const log of logs) {
     for (const entry of log.entries || []) {
@@ -244,7 +248,7 @@ export function personalBests(logs, limit = 6) {
   }
   return [...ids]
     .map(id => {
-      const exercise = exerciseById[id]
+      const exercise = catalogue[id]
       const summary = exerciseSummary(logs, id)
       return exercise && summary.best ? { exercise, ...summary } : null
     })
@@ -253,10 +257,11 @@ export function personalBests(logs, limit = 6) {
     .slice(0, limit)
 }
 
-export function routineItems(routine) {
+export function routineItems(routine, customExercises = []) {
+  const catalogue = exerciseMap(customExercises)
   return (routine?.exercises || [])
     .map(item => {
-      const exercise = exerciseById[item.id]
+      const exercise = catalogue[item.id]
       if (!exercise) return null
       return {
         ...exercise,
@@ -269,8 +274,8 @@ export function routineItems(routine) {
     .filter(Boolean)
 }
 
-export function routineMinutes(routine) {
-  const items = routineItems(routine)
+export function routineMinutes(routine, customExercises = []) {
+  const items = routineItems(routine, customExercises)
   if (items.length === 0) return 0
   const seconds = items.reduce(
     (total, exercise) => total + exercise.sets * (exercise.work + exercise.rest),
@@ -279,8 +284,11 @@ export function routineMinutes(routine) {
   return Math.max(1, Math.round(seconds / 60))
 }
 
-export function routineSets(routine) {
-  return routineItems(routine).reduce((total, exercise) => total + exercise.sets, 0)
+export function routineSets(routine, customExercises = []) {
+  return routineItems(routine, customExercises).reduce(
+    (total, exercise) => total + exercise.sets,
+    0,
+  )
 }
 
 // A target like "40 sec" drives the work timer. This keeps the routine editor
@@ -289,6 +297,80 @@ export function targetSeconds(reps) {
   if (!/sec/i.test(String(reps || ''))) return 0
   const match = String(reps).match(/\d+/)
   return match ? Number(match[0]) : 0
+}
+
+function targetNumbers(reps) {
+  const numbers = String(reps ?? '').match(/\d+(?:\.\d+)?/g)
+  return numbers ? numbers.map(Number) : []
+}
+
+export function lastLoggedSet(logs, exerciseId) {
+  for (const { log, entry } of exerciseHistory(logs, exerciseId)) {
+    if (entry?.sets?.length) {
+      return { log, entry, set: entry.sets[entry.sets.length - 1] }
+    }
+  }
+  return null
+}
+
+// A suggestion, never a write. The routine target stays exactly as the person
+// set it; the player may prefill the editable load field from this.
+export function nextSetSuggestion(logs, exerciseId, target = {}) {
+  const last = lastLoggedSet(logs, exerciseId)
+  if (!last) return null
+  const { set } = last
+  const load = Number(set.load) || 0
+  const reps = Number(set.reps) || 0
+  const seconds = Number(set.seconds) || 0
+  const timed = seconds > 0 || targetSeconds(target.reps) > 0
+
+  if (timed) {
+    const goal = targetSeconds(target.reps) || seconds
+    const beat = seconds >= goal
+    const suggestedSeconds = beat ? Math.min(600, seconds + 5) : goal
+    return {
+      kind: 'time',
+      last,
+      beat,
+      suggestedSeconds,
+    }
+  }
+
+  if (!reps && !load) return null
+
+  const range = targetNumbers(target.reps)
+  const low = range.length ? Math.min(...range) : reps
+  const goal = range.length ? Math.max(...range) : reps
+  const nextReps = reps < low ? low : Math.min(reps + 1, goal)
+
+  if (load > 0) {
+    const beat = reps >= goal
+    return {
+      kind: 'load',
+      last,
+      beat,
+      suggestedLoad: beat ? Math.round((load + 2.5) * 2) / 2 : load,
+      suggestedReps: beat ? low : nextReps,
+    }
+  }
+
+  const beat = reps >= goal
+  return {
+    kind: 'reps',
+    last,
+    beat,
+    suggestedLoad: 0,
+    suggestedReps: beat ? reps + 1 : nextReps,
+  }
+}
+
+export function formatSuggestion(suggestion, units = 'metric') {
+  if (!suggestion) return ''
+  if (suggestion.kind === 'time') return `${suggestion.suggestedSeconds} sec`
+  if (suggestion.kind === 'load') {
+    return `${formatWeight(suggestion.suggestedLoad, units)} · ${suggestion.suggestedReps} reps`
+  }
+  return `${suggestion.suggestedReps} reps`
 }
 
 export function recentExerciseNames(logs, limit = 3) {
@@ -306,4 +388,30 @@ export function nextPlannedDay(weekPlan, routines, from = new Date()) {
     if (routine) return { dayId: id, routine, inDays: step }
   }
   return null
+}
+
+// Program progress is derived from the logs, so it survives a backup/restore
+// without a second source of truth. A session counts once it has been finished.
+export function programProgress(program, logs) {
+  const sessions = program?.sessions || []
+  const sessionIds = new Set(sessions.map(session => session.id))
+  const done = new Set()
+  let lastDate = null
+
+  for (const log of logs) {
+    if (log.programId !== program?.id || !sessionIds.has(log.sessionId)) continue
+    done.add(log.sessionId)
+    if (!lastDate || new Date(log.date) > new Date(lastDate)) lastDate = log.date
+  }
+
+  const next = sessions.find(session => !done.has(session.id)) || sessions[0] || null
+  return {
+    started: done.size > 0,
+    complete: sessions.length > 0 && done.size >= sessions.length,
+    done,
+    count: done.size,
+    total: sessions.length,
+    next,
+    lastDate,
+  }
 }

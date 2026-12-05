@@ -3,8 +3,12 @@ import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import { Link } from '../lib/router.jsx'
 import { exerciseById, EQUIPMENT, LEVELS } from '../data/exercises.js'
 import { programMinutes } from '../data/programs.js'
+import { programProgress } from '../lib/stats.js'
+import { useStore } from '../lib/store.js'
 
 export default function ProgramCard({ program, featured = false }) {
+  const { logs } = useStore()
+  const progress = programProgress(program, logs)
   const minutes = programMinutes(program)
   const equipment = program.equipment.length
     ? program.equipment.map(key => EQUIPMENT[key]).join(', ')
@@ -30,6 +34,22 @@ export default function ProgramCard({ program, featured = false }) {
               <Clock size={15} /> {minutes} min total
             </span>
           </div>
+          {progress.started && (
+            <div className="program-progress">
+              <div className="program-progress-bar" aria-hidden="true">
+                <span
+                  style={{
+                    width: `${Math.round((progress.count / Math.max(1, progress.total)) * 100)}%`,
+                  }}
+                />
+              </div>
+              <p>
+                {progress.complete
+                  ? `Complete · ${progress.count} of ${progress.total} sessions`
+                  : `${progress.count} of ${progress.total} done · Next: ${progress.next?.name}`}
+              </p>
+            </div>
+          )}
           <p className="program-equipment">{equipment}</p>
         </div>
         {featured && firstExercise && (

@@ -26,9 +26,11 @@ import { deleteRoutine, setWeekDay, useStore } from '../lib/store.js'
 
 const START_PROGRAMS = ['first-steps', 'strong-where-you-are', 'mobility-reset']
 
-function RoutineCard({ routine, onDelete }) {
-  const items = routineItems(routine)
+function RoutineCard({ routine, onDelete, customExercises }) {
+  const items = routineItems(routine, customExercises)
   const muscles = accumulateMuscles(items)
+  const sets = routineSets(routine, customExercises)
+  const minutes = routineMinutes(routine, customExercises)
   const [confirming, setConfirming] = useState(false)
 
   return (
@@ -36,11 +38,12 @@ function RoutineCard({ routine, onDelete }) {
       <div className="routine-card-top">
         <div>
           <p className="eyebrow">
-            {items.length} exercises · {routineSets(routine)} sets
+            {items.length} {items.length === 1 ? 'exercise' : 'exercises'} · {sets}{' '}
+            {sets === 1 ? 'set' : 'sets'}
           </p>
           <h3>{routine.name}</h3>
           <p className="routine-card-meta">
-            <Clock size={14} /> {routineMinutes(routine)} min
+            <Clock size={14} /> {minutes} min
           </p>
         </div>
         <BodyMap values={muscles} compact className="routine-map" />
@@ -83,11 +86,16 @@ function RoutineCard({ routine, onDelete }) {
 }
 
 export default function Plan() {
-  const { routines, weekPlan, logs, settings } = useStore()
+  const { routines, weekPlan, logs, settings, customExercises } = useStore()
   const week = weekSummary(logs, settings.weekStart)
   const todayId = isoWeekday()
   const today = week.days.find(day => day.id === todayId)
   const todayRoutine = routines.find(routine => routine.id === weekPlan[todayId])
+  const todayItems = todayRoutine
+    ? routineItems(todayRoutine, customExercises)
+    : []
+  const todaySets = todayRoutine ? routineSets(todayRoutine, customExercises) : 0
+  const todayMinutes = todayRoutine ? routineMinutes(todayRoutine, customExercises) : 0
   const todayDone =
     todayRoutine &&
     logs.some(
@@ -124,13 +132,16 @@ export default function Plan() {
           {todayRoutine ? (
             <>
               <p className="today-meta">
-                {routineItems(todayRoutine).length} exercises · {routineSets(todayRoutine)} sets ·{' '}
-                {routineMinutes(todayRoutine)} min
+                {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'} ·{' '}
+                {todaySets} {todaySets === 1 ? 'set' : 'sets'} · {todayMinutes} min
               </p>
               <p className="today-ex">
-                {routineItems(todayRoutine).slice(0, 4).map(item => item.name).join(' · ')}
-                {routineItems(todayRoutine).length > 4
-                  ? ` · +${routineItems(todayRoutine).length - 4} more`
+                {todayItems
+                  .slice(0, 4)
+                  .map(item => item.name)
+                  .join(' · ')}
+                {todayItems.length > 4
+                  ? ` · +${todayItems.length - 4} more`
                   : ''}
               </p>
               {todayDone && <p className="today-done">Logged today. A second round still counts.</p>}
@@ -179,8 +190,11 @@ export default function Plan() {
         <div className="today-map">
           {todayRoutine ? (
             <>
-              <BodyMap values={accumulateMuscles(routineItems(todayRoutine))} compact />
-              <MuscleLegend values={accumulateMuscles(routineItems(todayRoutine))} />
+              <BodyMap
+                values={accumulateMuscles(todayItems)}
+                compact
+              />
+              <MuscleLegend values={accumulateMuscles(todayItems)} />
             </>
           ) : (
             <div className="today-map-empty">
@@ -223,7 +237,7 @@ export default function Plan() {
                 </select>
                 <div className="week-day-foot">
                   {routine ? (
-                    <span>{routineMinutes(routine)} min</span>
+                    <span>{routineMinutes(routine, customExercises)} min</span>
                   ) : (
                     <span className="is-quiet">Recover</span>
                   )}
@@ -253,6 +267,7 @@ export default function Plan() {
                 key={routine.id}
                 routine={routine}
                 onDelete={deleteRoutine}
+                customExercises={customExercises}
               />
             ))}
           </div>

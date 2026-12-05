@@ -9,16 +9,28 @@ import {
   Trash,
 } from '@phosphor-icons/react'
 import BodyMap, { MuscleLegend } from '../components/BodyMap.jsx'
-import { CATEGORIES, FOCUS_AREAS, exercises } from '../data/exercises.js'
+import {
+  CATEGORIES,
+  FOCUS_AREAS,
+  mergeExercises,
+} from '../data/exercises.js'
 import { accumulateMuscles } from '../data/muscles.js'
 import { Link, navigate } from '../lib/router.jsx'
-import { routineMinutes, routineSets, targetSeconds } from '../lib/stats.js'
+import {
+  formatSet,
+  formatSuggestion,
+  nextSetSuggestion,
+  routineMinutes,
+  routineSets,
+  targetSeconds,
+} from '../lib/stats.js'
 import { deleteRoutine, saveRoutine, useStore } from '../lib/store.js'
 
 const ALL = 'all'
 
 export default function RoutineEditor({ id }) {
-  const { routines } = useStore()
+  const { routines, customExercises, logs, settings } = useStore()
+  const catalogue = useMemo(() => mergeExercises(customExercises), [customExercises])
   const existing = id && id !== 'new' ? routines.find(routine => routine.id === id) : null
   const [draft, setDraft] = useState(() => ({
     id: existing?.id || '',
@@ -34,7 +46,7 @@ export default function RoutineEditor({ id }) {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
     const chosenIds = new Set(draft.exercises.map(item => item.id))
-    return exercises
+    return catalogue
       .filter(exercise => {
         if (chosenIds.has(exercise.id)) return false
         if (category !== ALL && exercise.category !== category) return false
@@ -47,12 +59,14 @@ export default function RoutineEditor({ id }) {
       })
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
       .slice(0, 8)
-  }, [query, category, focus, draft.exercises])
+  }, [catalogue, query, category, focus, draft.exercises])
 
   const items = draft.exercises
-    .map(item => exercises.find(exercise => exercise.id === item.id))
+    .map(item => catalogue.find(exercise => exercise.id === item.id))
     .filter(Boolean)
   const muscles = accumulateMuscles(items)
+  const setCount = routineSets(draft, customExercises)
+  const minutes = routineMinutes(draft, customExercises)
   const valid = draft.name.trim().length > 0 && draft.exercises.length > 0
 
   function setItem(index, patch) {
@@ -154,7 +168,7 @@ export default function RoutineEditor({ id }) {
           </label>
           <p className="editor-summary">
             {items.length} {items.length === 1 ? 'exercise' : 'exercises'} ·{' '}
-            {routineSets(draft)} sets · {routineMinutes(draft)} min
+            {setCount} {setCount === 1 ? 'set' : 'sets'} · {minutes} min
           </p>
         </div>
         <div className="editor-map">
@@ -180,14 +194,24 @@ export default function RoutineEditor({ id }) {
           ) : (
             <ol className="editor-items">
               {draft.exercises.map((item, index) => {
-                const exercise = exercises.find(ex => ex.id === item.id)
+                const exercise = catalogue.find(ex => ex.id === item.id)
                 if (!exercise) return null
+                const suggestion = nextSetSuggestion(logs, item.id, {
+                  reps: item.reps,
+                  work: item.work,
+                })
                 return (
                   <li key={`${item.id}-${index}`} className="editor-item">
                     <span className="editor-index">{String(index + 1).padStart(2, '0')}</span>
                     <div className="editor-item-copy">
                       <h3>{exercise.name}</h3>
                       <p>{exercise.focus.slice(0, 3).join(' · ')}</p>
+                      {suggestion && (
+                        <p className="editor-suggestion">
+                          Last: {formatSet(suggestion.last.set, settings.units)} · Next:{' '}
+                          {formatSuggestion(suggestion, settings.units)}
+                        </p>
+                      )}
                     </div>
                     <label className="editor-field">
                       <span>Sets</span>
@@ -342,8 +366,8 @@ export default function RoutineEditor({ id }) {
             <p className="eyebrow">Session at a glance</p>
             <dl>
               <div><dt>Exercises</dt><dd>{items.length}</dd></div>
-              <div><dt>Sets</dt><dd>{routineSets(draft)}</dd></div>
-              <div><dt>Time</dt><dd>{routineMinutes(draft)} min</dd></div>
+              <div><dt>Sets</dt><dd>{setCount}</dd></div>
+              <div><dt>Time</dt><dd>{minutes} min</dd></div>
               <div><dt>Equipment</dt><dd>{items.flatMap(item => item.equipment).filter((v, i, a) => a.indexOf(v) === i).length || 'None'}</dd></div>
             </dl>
           </div>

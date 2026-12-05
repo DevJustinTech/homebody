@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import {
   ArrowRight,
   CalendarBlank,
@@ -13,7 +14,10 @@ import BodyMap, { MuscleLegend } from '../components/BodyMap.jsx'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import ProgramCard from '../components/ProgramCard.jsx'
-import { exerciseById, exercises, exerciseCount } from '../data/exercises.js'
+import {
+  findExercise,
+  mergeExercises,
+} from '../data/exercises.js'
 import { accumulateMuscles } from '../data/muscles.js'
 import { programById, programs, sessionMinutes } from '../data/programs.js'
 import { quickSessions } from '../data/quick.js'
@@ -22,6 +26,7 @@ import {
   dayKey,
   isoWeekday,
   nextPlannedDay,
+  programProgress,
   routineItems,
   routineMinutes,
   routineSets,
@@ -29,24 +34,51 @@ import {
 } from '../lib/stats.js'
 import { setWeekDay, useStore } from '../lib/store.js'
 
-const heroExercise = exerciseById['bodyweight-squat']
+const heroExercise = findExercise('bodyweight-squat')
 
 export default function Home() {
-  const { logs, favorites, profile, routines, weekPlan, settings } = useStore()
+  const {
+    logs,
+    favorites,
+    profile,
+    routines,
+    weekPlan,
+    settings,
+    customExercises,
+  } = useStore()
+  const catalogue = useMemo(() => mergeExercises(customExercises), [customExercises])
   const startPrograms = ['first-steps', 'strong-where-you-are', 'mobility-reset']
     .map(id => programById[id])
     .filter(Boolean)
-  const saved = favorites.map(id => exerciseById[id]).filter(Boolean).slice(0, 4)
+  const saved = favorites
+    .map(id => findExercise(id, customExercises))
+    .filter(Boolean)
+    .slice(0, 4)
   const recent = logs[0]
   const featured = recent?.exerciseIds?.length
-    ? exerciseById[recent.exerciseIds[0]]
-    : exercises.find(e => e.id === 'reverse-lunge')
+    ? findExercise(recent.exerciseIds[0], customExercises)
+    : findExercise('reverse-lunge', customExercises)
+  const activeProgram = useMemo(() => {
+    return (
+      programs
+        .map(program => ({ program, progress: programProgress(program, logs) }))
+        .filter(item => item.progress.started && !item.progress.complete)
+        .sort(
+          (a, b) =>
+            new Date(b.progress.lastDate || 0) - new Date(a.progress.lastDate || 0),
+        )[0] || null
+    )
+  }, [logs])
 
   const todayId = isoWeekday()
   const week = weekSummary(logs, settings.weekStart)
   const today = week.days.find(day => day.id === todayId)
   const todayRoutine = routines.find(routine => routine.id === weekPlan[todayId])
-  const todayItems = todayRoutine ? routineItems(todayRoutine) : []
+  const todayItems = todayRoutine
+    ? routineItems(todayRoutine, customExercises)
+    : []
+  const todaySets = todayRoutine ? routineSets(todayRoutine, customExercises) : 0
+  const todayMinutes = todayRoutine ? routineMinutes(todayRoutine, customExercises) : 0
   const todayDone =
     todayRoutine &&
     logs.some(
@@ -77,7 +109,7 @@ export default function Home() {
               Start with First Steps <ArrowRight size={18} />
             </Link>
             <Link to="/library" className="btn btn-quiet">
-              Browse {exerciseCount} exercises
+              Browse {catalogue.length} exercises
             </Link>
           </div>
           <ul className="hero-facts">
@@ -101,7 +133,7 @@ export default function Home() {
 
       <section className="stat-strip" aria-label="Library at a glance">
         <div className="page stat-strip-inner">
-          <div><strong>{exerciseCount}</strong><span>exercises</span></div>
+          <div><strong>{catalogue.length}</strong><span>exercises</span></div>
           <div><strong>{programs.length}</strong><span>programs</span></div>
           <div><strong>{programs.reduce((n, p) => n + p.sessions.length, 0)}</strong><span>guided sessions</span></div>
           <div><strong>{week.workouts}</strong><span>sessions this week</span></div>
@@ -126,8 +158,8 @@ export default function Home() {
           <div className="today-home-card">
             <div className="today-home-copy">
               <p className="today-meta">
-                {todayItems.length} exercises · {routineSets(todayRoutine)} sets ·{' '}
-                {routineMinutes(todayRoutine)} min
+                {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'} ·{' '}
+                {todaySets} {todaySets === 1 ? 'set' : 'sets'} · {todayMinutes} min
               </p>
               <p className="today-ex">
                 {todayItems.slice(0, 4).map(item => item.name).join(' · ')}
@@ -221,6 +253,28 @@ export default function Home() {
         )}
       </section>
 
+      {activeProgram?.progress.next && (
+        <section className="page home-section continue-home-section">
+          <div className="continue-card">
+            <div className="continue-copy">
+              <p className="eyebrow">Continue a program</p>
+              <h2>{activeProgram.program.name}</h2>
+              <p>
+                {activeProgram.progress.count} of {activeProgram.progress.total} sessions
+                done. Next: {activeProgram.progress.next.name} ·{' '}
+                {sessionMinutes(activeProgram.progress.next)} min.
+              </p>
+            </div>
+            <Link
+              to={`/play/program/${activeProgram.program.id}/${activeProgram.progress.next.id}`}
+              className="btn btn-primary"
+            >
+              <Play size={16} weight="fill" /> Continue session
+            </Link>
+          </div>
+        </section>
+      )}
+
       {recent && (
         <section className="page home-section resume-section">
           <div className="resume-card">
@@ -234,7 +288,11 @@ export default function Home() {
                   day: 'numeric',
                 })}
                 {recent.minutes ? ` · ${recent.minutes} min` : ''}
-                {recent.exerciseIds?.length ? ` · ${recent.exerciseIds.length} exercises` : ''}
+                {recent.exerciseIds?.length
+                  ? ` · ${recent.exerciseIds.length} ${
+                      recent.exerciseIds.length === 1 ? 'exercise' : 'exercises'
+                    }`
+                  : ''}
               </p>
             </div>
             {featured && (
@@ -305,7 +363,7 @@ export default function Home() {
         </div>
         <div className="home-ex-grid">
           {['pushup', 'reverse-lunge', 'towel-row', 'dead-bug'].map(id => {
-            const exercise = exerciseById[id]
+            const exercise = findExercise(id, customExercises)
             return exercise ? <ExerciseCard key={id} exercise={exercise} compact /> : null
           })}
         </div>
