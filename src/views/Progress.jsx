@@ -30,11 +30,13 @@ import {
   fromKg,
   toKg,
   unitLabel,
+  weightValue,
 } from '../lib/units.js'
 import {
   logBodyweight,
   removeBodyweight,
   removeLog,
+  setBodyweightGoal,
   useStore,
 } from '../lib/store.js'
 
@@ -53,18 +55,21 @@ function formatTime(value) {
   })
 }
 
-function WeightChart({ entries, units }) {
+function WeightChart({ entries, units, goal }) {
   const points = entries.slice(0, 12).reverse()
   if (points.length === 0) return null
   const values = points.map(entry => fromKg(entry.kg, units))
-  const min = Math.min(...values) - 1
-  const max = Math.max(...values) + 1
+  const goalValue = goal ? fromKg(goal, units) : null
+  const domain = goalValue === null ? values : [...values, goalValue]
+  const min = Math.min(...domain) - 1
+  const max = Math.max(...domain) + 1
   const width = 320
   const height = 120
   const pad = 12
   const x = index => pad + (index / Math.max(1, points.length - 1)) * (width - pad * 2)
   const y = value => height - pad - ((value - min) / Math.max(1, max - min)) * (height - pad * 2)
   const line = points.map((entry, index) => `${x(index)},${y(fromKg(entry.kg, units))}`).join(' ')
+  const goalY = goalValue === null ? null : y(goalValue)
 
   return (
     <svg
@@ -74,8 +79,32 @@ function WeightChart({ entries, units }) {
       aria-label={`Bodyweight from ${formatWeight(points[0].kg, units)} to ${formatWeight(
         points[points.length - 1].kg,
         units,
-      )}`}
+      )}${goal ? `, goal ${formatWeight(goal, units)}` : ''}`}
     >
+      {goalY !== null && (
+        <>
+          <line
+            x1={pad}
+            x2={width - pad}
+            y1={goalY}
+            y2={goalY}
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+            opacity="0.45"
+          />
+          <text
+            x={width - pad}
+            y={goalY - 5}
+            textAnchor="end"
+            fontSize="8"
+            fill="currentColor"
+            opacity="0.65"
+          >
+            Goal
+          </text>
+        </>
+      )}
       <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.6" />
       {points.map((entry, index) => (
         <circle
@@ -96,10 +125,12 @@ function WeightChart({ entries, units }) {
 }
 
 export default function Progress() {
-  const { logs, favorites, bodyweight, settings, customExercises } = useStore()
+  const { logs, favorites, bodyweight, bodyweightGoal, settings, customExercises } = useStore()
   const units = settings.units
   const [range, setRange] = useState('month')
   const [weight, setWeight] = useState('')
+  const [editingGoal, setEditingGoal] = useState(false)
+  const [goalDraft, setGoalDraft] = useState('')
   const stats = {
     workouts: logs.length,
     totalMinutes: totalMinutes(logs),
@@ -122,11 +153,42 @@ export default function Progress() {
     latestWeight && previousWeight
       ? fromKg(latestWeight.kg - previousWeight.kg, units)
       : null
+  const goalDiff =
+    latestWeight && bodyweightGoal
+      ? fromKg(latestWeight.kg - bodyweightGoal, units)
+      : null
+  const goalNote =
+    goalDiff === null
+      ? null
+      : Math.abs(goalDiff) < 0.1
+        ? 'At your goal.'
+        : `${Math.abs(goalDiff).toFixed(1)} ${unitLabel(units)} ${
+            goalDiff > 0 ? 'above' : 'below'
+          } your goal.`
   const weightRange = bodyweightRange(units)
 
   function submitWeight(event) {
     event.preventDefault()
     if (logBodyweight(toKg(weight, units))) setWeight('')
+  }
+
+  function openGoal() {
+    setGoalDraft(bodyweightGoal ? weightValue(bodyweightGoal, units) : '')
+    setEditingGoal(true)
+  }
+
+  function submitGoal(event) {
+    event.preventDefault()
+    const value = Number(goalDraft)
+    if (!Number.isFinite(value) || value <= 0) return
+    setBodyweightGoal(toKg(value, units))
+    setEditingGoal(false)
+  }
+
+  function clearGoal() {
+    setBodyweightGoal(null)
+    setEditingGoal(false)
+    setGoalDraft('')
   }
 
   return (
@@ -312,8 +374,9 @@ export default function Progress() {
                     {unitLabel(units)} since last entry
                   </span>
                 )}
+                {goalNote && <span className="weight-goal-note">{goalNote}</span>}
               </div>
-              <WeightChart entries={bodyweight} units={units} />
+              <WeightChart entries={bodyweight} units={units} goal={bodyweightGoal} />
               <ul className="weight-list">
                 {bodyweight.slice(0, 3).map(entry => (
                   <li key={entry.id}>
@@ -336,6 +399,76 @@ export default function Progress() {
               Add a weigh-in when you want one. It is a data point, not a verdict,
               and it never leaves this device.
             </p>
+          )}
+
+          <div className="weight-goal-row">
+            {bodyweightGoal ? (
+              <>
+                <span className="weight-goal-current">
+                  Goal {formatWeight(bodyweightGoal, units)}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-small"
+                  onClick={openGoal}
+                >
+                  Edit goal
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-quiet btn-small"
+                onClick={openGoal}
+              >
+                Set a goal
+              </button>
+            )}
+          </div>
+
+          {editingGoal && (
+            <form className="weight-goal-form" onSubmit={submitGoal}>
+              <label>
+                <span>Goal weight</span>
+                <span className="weight-goal-input">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={weightRange.min}
+                    max={weightRange.max}
+                    step={weightRange.step}
+                    value={goalDraft}
+                    onChange={event => setGoalDraft(event.target.value)}
+                    placeholder={unitLabel(units)}
+                    autoFocus
+                  />
+                  <em>{unitLabel(units)}</em>
+                </span>
+              </label>
+              <button
+                type="submit"
+                className="btn btn-primary btn-small"
+                disabled={!goalDraft || Number(goalDraft) <= 0}
+              >
+                Save
+              </button>
+              {bodyweightGoal && (
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-small"
+                  onClick={clearGoal}
+                >
+                  Remove
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-quiet btn-small"
+                onClick={() => setEditingGoal(false)}
+              >
+                Cancel
+              </button>
+            </form>
           )}
 
           <form className="weight-form" onSubmit={submitWeight}>

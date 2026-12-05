@@ -882,6 +882,16 @@ h3 { font-size: 22px; }
 .weight-form input { width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--paper); padding: 0 34px 0 10px; font-size: 13px; outline: none; }
 .weight-form input:focus { border-color: var(--ink); }
 .weight-form em { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 10px; color: var(--faint); }
+.weight-goal-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 12px; }
+.weight-goal-row .btn { flex: none; }
+.weight-goal-current { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
+.weight-goal-note { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
+.weight-goal-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 0 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.weight-goal-form label { flex: 1 1 160px; display: flex; flex-direction: column; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.weight-goal-input { position: relative; display: flex; }
+.weight-goal-input input { width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--paper); padding: 0 34px 0 10px; font-size: 13px; outline: none; }
+.weight-goal-input input:focus { border-color: var(--ink); }
+.weight-goal-input em { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 10px; color: var(--faint); }
 
 .bests-panel { border-top: 1px solid var(--line); margin-top: 44px; padding-top: 26px; }
 .bests-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }

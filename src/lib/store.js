@@ -27,6 +27,7 @@ const defaults = {
   weekPlan: {},
   logs: [],
   bodyweight: [],
+  bodyweightGoal: null,
   customExercises: [],
 }
 
@@ -56,6 +57,10 @@ function normalize(parsed) {
         }))
       : [],
     bodyweight: Array.isArray(parsed.bodyweight) ? parsed.bodyweight : [],
+    bodyweightGoal:
+      Number.isFinite(Number(parsed.bodyweightGoal)) && Number(parsed.bodyweightGoal) > 0
+        ? Number(parsed.bodyweightGoal)
+        : null,
     customExercises: Array.isArray(parsed.customExercises)
       ? parsed.customExercises
           .map(normalizeCustomExercise)
@@ -278,6 +283,16 @@ export function removeBodyweight(id) {
   }))
 }
 
+// A goal is optional and only ever used for the chart line and a neutral
+// difference. It is stored in kilograms like every other weight.
+export function setBodyweightGoal(kg) {
+  const value = kg === null || kg === '' ? null : Number(kg)
+  update(s => ({
+    ...s,
+    bodyweightGoal: Number.isFinite(value) && value > 0 ? value : null,
+  }))
+}
+
 export function exportData() {
   return JSON.stringify(state, null, 2)
 }
@@ -295,6 +310,7 @@ export function importData(raw) {
     'weekPlan',
     'logs',
     'bodyweight',
+    'bodyweightGoal',
     'customExercises',
   ].some(key => key in parsed)
   if (!looksLikeHomebody) return false

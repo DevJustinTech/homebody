@@ -16,7 +16,7 @@ homebody is an original project: every exercise and program here was written for
 - **A session finder** — answer three questions about time, energy and equipment, and get a shortlist from your routines, the quick sessions and the guided programs.
 - **Custom exercises** — add your own movement with focus, equipment, target, cues and easier/harder notes. It works everywhere a built-in exercise does, with a neutral figure instead of a borrowed animation.
 - **A guided player** with work and rest timers, sets, pause, skip, +10 seconds, keyboard controls, optional sound cues, and per-set reps or added load.
-- **A training log that stays useful**: per-exercise history, personal bests, next-set suggestions, a front/back muscle map, a twenty-week heatmap, muscle balance and bodyweight.
+- **A training log that stays useful**: per-exercise history, personal bests, next-set suggestions, a front/back muscle map, a twenty-week heatmap, muscle balance and bodyweight with an optional goal line.
 - **Programs that remember where you were** — the next unfinished session is derived from your logs and offered on Home, Programs and the program page.
 - **Your week, your units** — choose the day your week starts and show weight in kilograms or pounds. Storage stays in kilograms either way.
 - **Progress without scoring**: sessions finished, minutes moved, a simple streak and saved exercises.
@@ -62,7 +62,7 @@ The service worker is registered only in a production build, so use `npm run pre
 - **Quick sessions** — short plans of ten minutes or less on the home page, for mornings, desk breaks, quiet floors and travel.
 - **Find a session** — choose how much time and energy you have and what equipment is already in the room. The shortlist is ranked from your routines, the quick sessions and guided program sessions, and marks the next session of a program you have started.
 - **Player** — the timer starts automatically. Log the reps or load you actually did, or leave the target in place; when there is history, the editable reps and load fields start from the suggestion. Space pauses, `→` skips a set, `←` goes back. `+10s` adds time. Ending early asks first and does not log a partial session.
-- **Progress** — finished sessions, minutes, streak, this week's chart, a twenty-week heatmap, muscle balance, bodyweight, personal bests and a removable history. Saved exercises live here too.
+- **Progress** — finished sessions, minutes, streak, this week's chart, a twenty-week heatmap, muscle balance, bodyweight with an optional goal line, personal bests and a removable history. Saved exercises live here too.
 - **Settings** — light/dark/system theme, sound cues, reduce-animation, week start, kilograms or pounds, your name, JSON export/import, clear history, and install help.
 - **Install** — in a supported browser, use the install option in the address bar or share menu. The app then opens standalone and works offline.
 
@@ -143,7 +143,7 @@ Run `npm run check` to validate exercise IDs, animation patterns, program refere
 
 ## Privacy
 
-Everything is stored under one `localStorage` key: `homebody.v2`. It contains settings, profile name, favourites, recent exercises, routines, the weekday plan, workout logs with per-set entries, bodyweight entries and custom exercises. A `homebody.v1` store from an older build is migrated on first load. There is no server, no analytics and no third-party request at runtime. Fonts and icons are bundled. Export or import the whole store as JSON, or clear the workout history, in **Settings → Your data**.
+Everything is stored under one `localStorage` key: `homebody.v2`. It contains settings, profile name, favourites, recent exercises, routines, the weekday plan, workout logs with per-set entries, bodyweight entries, an optional bodyweight goal and custom exercises. A `homebody.v1` store from an older build is migrated on first load. There is no server, no analytics and no third-party request at runtime. Fonts and icons are bundled. Export or import the whole store as JSON, or clear the workout history, in **Settings → Your data**.
 
 ## Accessibility
 
