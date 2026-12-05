@@ -43,13 +43,13 @@ A complete, free home-training library for people who do not have a gym. The ani
 
 ### 0.3 — better guidance
 
-- [ ] Add custom exercises, with a short form for name, focus, equipment and target, and make them work everywhere an exercise does.
-- [ ] Let a routine remember the last load and suggest a target for the next set.
-- [ ] Let a program remember the next unfinished session on this device.
+- [x] Add custom exercises, with a short form for name, focus, equipment and target, and make them work everywhere an exercise does.
+- [x] Let a routine remember the last load and suggest a target for the next set. Suggestions are advisory and never overwrite the saved target.
+- [x] Let a program remember the next unfinished session on this device, derived from the log rather than a separate cursor.
+- [x] Make week start and bodyweight units configurable. Weight is stored in kilograms and converted only for display.
 - [ ] Add an optional rest-day suggestion between program sessions.
 - [ ] Add a "what should I do today?" entry point based on time, energy and equipment.
 - [ ] Add print/PDF-friendly session sheets for people who prefer paper.
-- [ ] Make week start and bodyweight units configurable.
 
 ### 0.4 — sharing and reach
 
@@ -61,7 +61,8 @@ A complete, free home-training library for people who do not have a gym. The ani
 ## Known gaps
 
 - 125 exercises is a strong start, not openGym-scale catalogue coverage. Expand with care; do not pad the list with near-duplicates.
-- The training loop covers routines, logging and progress, but custom exercises are not editable yet; the store reserves a place for them.
+- Custom exercises have no animation by design. They use a neutral figure and rely on the written cues.
+- Next-load suggestions are a simple progression rule, not a periodised plan. They are hidden until there is a logged set to work from.
 - The bodyweight chart shows the latest twelve entries, not a smoothed trend or a goal.
 - The service worker uses a single cache name; bump it when changing the caching strategy.
 - `npm run lint` still reports dev-only fast-refresh warnings and two intentional player state-sync effects. Build and data checks pass.
