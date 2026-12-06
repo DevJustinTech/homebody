@@ -29,3 +29,4 @@ tools/anim3d/frames/
 
 # anim3d build cache
 .cache/
+.vercel
