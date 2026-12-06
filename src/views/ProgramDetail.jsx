@@ -4,6 +4,7 @@ import {
   Check,
   Clock,
   Play,
+  Printer,
   Stack,
 } from '@phosphor-icons/react'
 import ExerciseFigure from '../rig/ExerciseFigure.jsx'
@@ -149,6 +150,12 @@ export default function ProgramDetail({ id }) {
                   className="btn btn-primary btn-small"
                 >
                   <Play size={14} weight="fill" /> {done ? 'Repeat' : 'Start'}
+                </Link>
+                <Link
+                  to={`/print/program/${program.id}/${session.id}`}
+                  className="session-sheet"
+                >
+                  <Printer size={13} /> Sheet
                 </Link>
               </div>
             </article>

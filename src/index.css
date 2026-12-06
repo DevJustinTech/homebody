@@ -588,6 +588,8 @@ h3 { font-size: 22px; }
 .session-exercises { font-size: 12px; line-height: 1.5; color: var(--muted); }
 .session-side { display: flex; align-items: center; gap: 16px; }
 .session-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.session-sheet { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.session-sheet:hover { color: var(--ink); }
 .program-tips { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 40px; padding-top: 46px; }
 .program-tips ul { margin: 0; padding: 0 0 0 18px; font-size: 14px; line-height: 1.7; color: var(--muted); }
 .program-tips .text-link { margin-top: 20px; }
@@ -1002,6 +1004,78 @@ h3 { font-size: 22px; }
 .finder-empty { margin-top: 18px; }
 .finder-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .finder-foot .text-link { flex: none; }
+
+/* ── Session sheet ────────────────────────────────────────────────────── */
+
+.sheet-wrap { min-height: 100vh; padding: 28px 20px 80px; background: var(--paper); }
+.sheet-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 840px; margin: 0 auto 18px; }
+.sheet { max-width: 840px; margin: 0 auto; padding: 50px 54px 42px; background: #fffdf8; color: #1b1a17; border: 1px solid #ded9cc; box-shadow: 0 24px 70px rgba(30, 26, 18, 0.12); }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding-bottom: 20px; border-bottom: 2px solid #1b1a17; }
+.sheet-brand { font-family: var(--display); font-size: 22px; letter-spacing: -0.02em; }
+.sheet-kicker { margin-top: 24px; font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #7a7467; }
+.sheet h1 { max-width: 560px; margin: 6px 0 8px; font-size: clamp(34px, 5vw, 50px); line-height: 0.98; letter-spacing: -0.035em; }
+.sheet-context { font-size: 12px; color: #6c675c; }
+.sheet-facts { display: flex; flex: none; gap: 18px; text-align: right; }
+.sheet-facts strong { display: block; font-family: var(--display); font-size: 28px; line-height: 1; }
+.sheet-facts span { display: block; margin-top: 4px; font-size: 8px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #7a7467; }
+.sheet-meta { display: flex; flex-wrap: wrap; gap: 24px; padding: 16px 0; border-bottom: 1px solid #e4dfd3; font-size: 11px; color: #4b473e; }
+.sheet-field { display: flex; flex: 1 1 240px; align-items: baseline; gap: 8px; }
+.sheet-field .sheet-line { min-width: 80px; height: 12px; }
+.sheet-notes { margin-top: 16px; font-size: 12px; line-height: 1.6; color: #3f3b33; }
+.sheet-intro { margin-top: 12px; font-size: 10px; line-height: 1.6; color: #7a7467; }
+.sheet-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.sheet-ex { padding: 20px 0 18px; border-bottom: 1px solid #e4dfd3; break-inside: avoid; }
+.sheet-ex-head { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: start; }
+.sheet-index { padding-top: 5px; font-size: 10px; font-weight: 700; color: #8a8477; }
+.sheet-ex h2 { margin: 0 0 3px; font-size: 27px; line-height: 1.05; letter-spacing: -0.02em; }
+.sheet-ex-meta { font-size: 8px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8a8477; }
+.sheet-prescription { flex: none; text-align: right; }
+.sheet-prescription strong { display: block; font-size: 12px; }
+.sheet-prescription span { display: block; margin-top: 2px; font-size: 10px; color: #6c675c; }
+.sheet-ex-body { display: grid; grid-template-columns: 1.45fr 1fr; gap: 28px; margin: 10px 0 0 46px; }
+.sheet-copy p { margin: 0 0 6px; font-size: 11px; line-height: 1.6; color: #3f3b33; }
+.sheet-copy strong { color: #1b1a17; }
+.sheet-cues { margin: 6px 0 8px; padding-left: 16px; }
+.sheet-cues li { margin-bottom: 2px; font-size: 10.5px; line-height: 1.5; color: #4b473e; }
+.sheet-easier, .sheet-harder { font-size: 10px; color: #6c675c; }
+.sheet-track { border-left: 1px solid #e4dfd3; padding-left: 20px; }
+.sheet-track-row { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6c675c; }
+.sheet-track-row > span:first-child { width: 34px; flex: none; }
+.sheet-box { width: 18px; height: 18px; border: 1px solid #9e988a; border-radius: 3px; }
+.sheet-last { margin: -4px 0 10px; font-size: 10px; color: #6c675c; }
+.sheet-line { flex: 1; height: 14px; border-bottom: 1px solid #b9b3a5; }
+.sheet-blank { margin-top: 22px; break-inside: avoid; }
+.sheet-blank h2 { margin-bottom: 4px; font-size: 22px; }
+.sheet-blank p { font-size: 11px; color: #6c675c; }
+.sheet-blank-lines { height: 64px; margin-top: 12px; border-bottom: 1px solid #b9b3a5; background: repeating-linear-gradient(to bottom, transparent 0 19px, #e4dfd3 19px 20px); }
+.sheet-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 26px; padding-top: 12px; border-top: 1px solid #1b1a17; font-size: 8px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6c675c; }
+
+@media (max-width: 720px) {
+  .sheet-wrap { padding: 16px 12px 60px; }
+  .sheet { padding: 28px 20px 30px; }
+  .sheet-head { flex-direction: column; gap: 18px; }
+  .sheet-facts { text-align: left; }
+  .sheet-ex-head { grid-template-columns: 24px 1fr; }
+  .sheet-prescription { grid-column: 2; display: flex; align-items: baseline; gap: 8px; text-align: left; }
+  .sheet-ex-body { grid-template-columns: 1fr; gap: 14px; margin-left: 0; }
+  .sheet-track { border-left: 0; border-top: 1px solid #e4dfd3; padding: 12px 0 0; }
+  .sheet-meta { flex-direction: column; gap: 8px; }
+  .sheet-field { flex: none; }
+}
+
+@media print {
+  @page { margin: 14mm 12mm; }
+  html, body { background: #fff !important; }
+  html, body, #root, .app { min-height: 0 !important; }
+  .site-head, .site-foot, .bottom-nav, .sheet-actions { display: none !important; }
+  .sheet-wrap { min-height: 0; padding: 0; background: #fff; }
+  .sheet { max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; background: #fff; color: #000; }
+  .sheet-ex { break-inside: avoid; }
+  .sheet-head { break-after: avoid; }
+  .sheet-blank, .sheet-foot { break-inside: avoid; }
+  .sheet-ex-body { gap: 18px; }
+  a { color: inherit; text-decoration: none; }
+}
 
 /* ── Program progress ─────────────────────────────────────────────────── */
 

@@ -6,6 +6,7 @@ import {
   Check,
   MagnifyingGlass,
   Plus,
+  Printer,
   Trash,
 } from '@phosphor-icons/react'
 import BodyMap, { MuscleLegend } from '../components/BodyMap.jsx'
@@ -120,14 +121,15 @@ export default function RoutineEditor({ id }) {
     })
   }
 
-  function save(start = false) {
+  function save(start = false, print = false) {
     if (!valid) return
     const exercises = draft.exercises.map(item => {
       const seconds = targetSeconds(item.reps)
       return seconds ? { ...item, work: Math.max(5, Math.min(600, seconds)) } : item
     })
     const saved = saveRoutine({ ...draft, name: draft.name.trim(), exercises })
-    navigate(start ? `/play/routine/${saved.id}` : '/plan')
+    if (print) navigate(`/print/routine/${saved.id}`)
+    else navigate(start ? `/play/routine/${saved.id}` : '/plan')
   }
 
   function remove() {
@@ -388,6 +390,14 @@ export default function RoutineEditor({ id }) {
               disabled={!valid}
             >
               Save routine
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => save(false, true)}
+              disabled={!valid}
+            >
+              <Printer size={16} /> Save &amp; print
             </button>
             {!valid && (
               <p className="editor-hint">Give it a name and at least one exercise.</p>

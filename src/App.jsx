@@ -10,6 +10,7 @@ import ExerciseDetail from './views/ExerciseDetail.jsx'
 import Plan from './views/Plan.jsx'
 import RoutineEditor from './views/RoutineEditor.jsx'
 import SessionFinder from './views/SessionFinder.jsx'
+import SessionSheet from './views/SessionSheet.jsx'
 import Programs from './views/Programs.jsx'
 import ProgramDetail from './views/ProgramDetail.jsx'
 import Player from './views/Player.jsx'
@@ -57,7 +58,7 @@ export default function App() {
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#121210' : '#f3f1ea')
   }, [theme])
 
-  const immersive = page === 'play' || page === 'quick'
+  const immersive = page === 'play' || page === 'quick' || page === 'print'
 
   let view
   switch (page) {
@@ -85,6 +86,9 @@ export default function App() {
       break
     case 'find':
       view = <SessionFinder />
+      break
+    case 'print':
+      view = <SessionSheet kind={param} id={sub} sessionId={parts[3]} />
       break
     case 'programs':
       view = <Programs />

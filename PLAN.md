@@ -50,7 +50,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [x] Make week start and bodyweight units configurable. Weight is stored in kilograms and converted only for display.
 - [ ] Add an optional rest-day suggestion between program sessions.
 - [x] Add a "what should I do today?" entry point based on time, energy and equipment. The finder ranks routines, quick sessions and program sessions, and never auto-starts one.
-- [ ] Add print/PDF-friendly session sheets for people who prefer paper.
+- [x] Add print/PDF-friendly session sheets for people who prefer paper. Routines and program sessions open on a print-first sheet with cues, set checkboxes, last-time numbers and a notes area; the routine editor's **Save & print** saves before opening it.
 
 ### 0.4 — sharing and reach
 
