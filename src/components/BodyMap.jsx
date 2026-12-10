@@ -64,7 +64,7 @@ function Region({ part, value, selected, onSelect }) {
     role: onSelect ? 'button' : undefined,
     tabIndex: onSelect ? 0 : undefined,
     'aria-pressed': onSelect ? selected === part.id : undefined,
-    'aria-label': onSelect ? `Filter by ${muscleLabel(part.id)}` : muscleLabel(part.id),
+    'aria-label': onSelect ? `Filter by ${muscleLabel(part.id)}` : undefined,
     onKeyDown: onSelect
       ? event => {
           if (event.key === 'Enter' || event.key === ' ') {

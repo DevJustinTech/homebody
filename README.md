@@ -56,7 +56,7 @@ The service worker is registered only in a production build, so use `npm run pre
 
 ## Using the app
 
-- **Library** — search by name, body part, equipment, level, impact, space or quietness, or tap a muscle on the front/back body map. Filters combine. **New exercise** opens the custom exercise form.
+- **Library** — search by name, body part, equipment, level, impact, space or quietness, or tap a muscle on the front/back body map. Filters combine and collapse on phones so results stay near the search field. **New exercise** opens the custom exercise form.
 - **Exercise detail** — setup, movement, breathing, cues, common mistakes, easier and harder variations, the animated figure, a muscle map, your set history and a shortcut to add it to a routine. After you have logged the movement, **Next time** suggests a target from the last set. Custom exercises can be edited or deleted here.
 - **Plan** — build reusable routines with sets, targets and rest; give each weekday a routine; see today's session, the next one and the week's finished work. The routine editor shows the last set and a suggested next target where there is history. **Save & print** saves the current edits and opens the sheet.
 - **Programs** — structured plans with a session list and total time. A started program shows the next unfinished session, marks finished sessions and offers a direct continue button. Each session opens in the player; **Sheet** opens the same session on paper.
@@ -151,7 +151,7 @@ Everything is stored under one `localStorage` key: `homebody.v2`. It contains se
 
 - Animation freezes when the system asks for reduced motion, or when **Reduce animation** is on in Settings.
 - The player is keyboard-operable and announces timer phase changes.
-- Text and controls use high-contrast ink/paper pairs in both themes.
+- Text and controls use high-contrast ink/paper pairs in both themes. All main routes report no axe-core WCAG 2.1/2.2 AA violations at phone width.
 - Touch targets and the mobile player are sized for one-handed use.
 
 ## Credits

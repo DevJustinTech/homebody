@@ -251,6 +251,7 @@ export default function Settings() {
               type="file"
               accept="application/json,.json"
               className="sr-only"
+              aria-label="Import training data"
               onChange={restore}
             />
             {!confirmClear ? (

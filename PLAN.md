@@ -29,6 +29,9 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [x] JSON import to match the existing export, with migration from the v1 store.
 - [x] A Plan entry in the navigation and a today panel on Home.
 - [x] A session finder that ranks routines, quick sessions and program sessions by available time, energy and equipment.
+- [x] Home leads with today's session for returning users; the full introduction stays for first-time visitors.
+- [x] Library filters collapse on phones and sit beside the muscle map on wide screens, keeping results near the search field.
+- [x] A WCAG 2.1/2.2 AA pass across every route, including phone-width axe-core checks, with corrected contrast tokens and control labels.
 
 ## Next
 
@@ -65,6 +68,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - Custom exercises have no animation by design. They use a neutral figure and rely on the written cues.
 - Next-load suggestions are a simple progression rule, not a periodised plan. They are hidden until there is a logged set to work from.
 - The session finder is a transparent rule-based shortlist, not an adaptive coach. It filters by time and equipment, scores energy softly, and leaves the choice with the person.
+- The library renders every match at once. At 125 exercises this stays manageable; a larger catalogue will need paging or virtualization.
 - The bodyweight chart shows the latest twelve entries, not a smoothed trend. The goal is a single optional weight, not a rate or a deadline.
 - The service worker uses a single cache name; bump it when changing the caching strategy.
 - `npm run lint` still reports dev-only fast-refresh warnings and two intentional player state-sync effects. Build and data checks pass.

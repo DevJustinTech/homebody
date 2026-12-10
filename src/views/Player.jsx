@@ -455,7 +455,14 @@ export default function Player({ mode, param, sub }) {
       </div>
 
       <div className="player-progress page">
-        <div className="player-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+        <div
+          className="player-progress-bar"
+          role="progressbar"
+          aria-label="Session progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+        >
           <span style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="player-progress-meta">

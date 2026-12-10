@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react'
-import { MagnifyingGlass, Plus, SlidersHorizontal, X } from '@phosphor-icons/react'
+import {
+  CaretDown,
+  MagnifyingGlass,
+  Plus,
+  SlidersHorizontal,
+  X,
+} from '@phosphor-icons/react'
 import BodyMap from '../components/BodyMap.jsx'
 import ExerciseCard from '../components/ExerciseCard.jsx'
 import {
@@ -28,6 +34,11 @@ export default function Library() {
   const [noEquipment, setNoEquipment] = useState(false)
   const [smallSpace, setSmallSpace] = useState(false)
   const [lowImpact, setLowImpact] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(() =>
+    typeof window === 'undefined'
+      ? true
+      : window.matchMedia('(min-width: 900px)').matches,
+  )
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -95,8 +106,7 @@ export default function Library() {
           <h1>Every movement, explained.</h1>
           <p className="page-lede">
             {catalogue.length} exercises you can do at home. Search by name or body
-            part, or narrow things down until the list feels possible. Add your own
-            movement when the library does not have the one you need.
+            part, then narrow the list until it feels possible.
           </p>
         </div>
         <div className="page-head-figure" aria-hidden="true">
@@ -121,14 +131,24 @@ export default function Library() {
             </button>
           )}
         </label>
-        <Link to="/library/custom/new" className="btn btn-primary btn-small">
+        <Link to="/library/custom/new" className="btn btn-quiet btn-small">
           <Plus size={15} /> New exercise
         </Link>
       </div>
 
-      <div className="filter-panel">
+      <div className={'filter-panel' + (filtersOpen ? ' is-open' : '')}>
         <div className="filter-panel-head">
-          <span><SlidersHorizontal size={16} /> Filters</span>
+          <button
+            type="button"
+            className="filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="library-filters"
+            onClick={() => setFiltersOpen(open => !open)}
+          >
+            <SlidersHorizontal size={16} /> Filters
+            {activeCount > 0 && <span className="filter-count">{activeCount}</span>}
+            <CaretDown size={14} className="filter-caret" />
+          </button>
           {activeCount > 0 && (
             <button type="button" className="text-btn" onClick={clearAll}>
               Clear {activeCount}
@@ -136,113 +156,119 @@ export default function Library() {
           )}
         </div>
 
-        <div className="filter-bodymap">
-          <div className="filter-bodymap-copy">
-            <span className="filter-label">Muscle map</span>
-            <p>
-              {muscle
-                ? `Movements that train ${muscleLabel(muscle).toLowerCase()}, with helpers included.`
-                : 'Tap a muscle to narrow the library. The shade shows how much of each area the matches use.'}
-            </p>
-            {muscle && (
-              <button type="button" className="text-btn" onClick={() => setMuscle('')}>
-                Clear {muscleLabel(muscle).toLowerCase()}
-              </button>
-            )}
+        {filtersOpen && (
+          <div className="filter-body" id="library-filters">
+            <div className="filter-main">
+              <div className="filter-block">
+                <span className="filter-label">Type</span>
+                <div className="chip-row">
+                  <button
+                    type="button"
+                    className={'chip' + (category === ALL ? ' is-on' : '')}
+                    onClick={() => setCategory(ALL)}
+                  >
+                    All
+                  </button>
+                  {CATEGORIES.map(item => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={'chip' + (category === item ? ' is-on' : '')}
+                      onClick={() => setCategory(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="filter-grid">
+                <label className="field">
+                  <span>Body part</span>
+                  <select value={focus} onChange={event => setFocus(event.target.value)}>
+                    <option value={ALL}>All body parts</option>
+                    {FOCUS_AREAS.map(item => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Equipment</span>
+                  <select value={equipment} onChange={event => setEquipment(event.target.value)}>
+                    <option value={ALL}>Anything</option>
+                    {Object.entries(EQUIPMENT).map(([key, label]) => (
+                      <option key={key} value={key}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Level</span>
+                  <select value={level} onChange={event => setLevel(event.target.value)}>
+                    <option value={ALL}>Any level</option>
+                    {LEVELS.map((label, index) => (
+                      <option key={label} value={index + 1}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="toggle-row">
+                <label className="check">
+                  <input type="checkbox" checked={quiet} onChange={event => setQuiet(event.target.checked)} />
+                  <span>Quiet only</span>
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={noEquipment}
+                    onChange={event => setNoEquipment(event.target.checked)}
+                  />
+                  <span>No equipment</span>
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={smallSpace}
+                    onChange={event => setSmallSpace(event.target.checked)}
+                  />
+                  <span>Small space</span>
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={lowImpact}
+                    onChange={event => setLowImpact(event.target.checked)}
+                  />
+                  <span>Low impact</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="filter-bodymap">
+              <div className="filter-bodymap-copy">
+                <span className="filter-label">Muscle map</span>
+                <p>
+                  {muscle
+                    ? `Movements that train ${muscleLabel(muscle).toLowerCase()}, with helpers included.`
+                    : 'Tap a muscle to narrow the library. The shade shows how much of each area the matches use.'}
+                </p>
+                {muscle && (
+                  <button type="button" className="text-btn" onClick={() => setMuscle('')}>
+                    Clear {muscleLabel(muscle).toLowerCase()}
+                  </button>
+                )}
+              </div>
+              <BodyMap
+                values={mapValues}
+                selected={muscle}
+                onSelect={id => setMuscle(current => (current === id ? '' : id))}
+                compact
+              />
+            </div>
           </div>
-          <BodyMap
-            values={mapValues}
-            selected={muscle}
-            onSelect={id => setMuscle(current => (current === id ? '' : id))}
-            compact
-          />
-        </div>
-
-        <div className="filter-block">
-          <span className="filter-label">Type</span>
-          <div className="chip-row">
-            <button
-              type="button"
-              className={'chip' + (category === ALL ? ' is-on' : '')}
-              onClick={() => setCategory(ALL)}
-            >
-              All
-            </button>
-            {CATEGORIES.map(item => (
-              <button
-                key={item}
-                type="button"
-                className={'chip' + (category === item ? ' is-on' : '')}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="filter-grid">
-          <label className="field">
-            <span>Body part</span>
-            <select value={focus} onChange={event => setFocus(event.target.value)}>
-              <option value={ALL}>All body parts</option>
-              {FOCUS_AREAS.map(item => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="field">
-            <span>Equipment</span>
-            <select value={equipment} onChange={event => setEquipment(event.target.value)}>
-              <option value={ALL}>Anything</option>
-              {Object.entries(EQUIPMENT).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="field">
-            <span>Level</span>
-            <select value={level} onChange={event => setLevel(event.target.value)}>
-              <option value={ALL}>Any level</option>
-              {LEVELS.map((label, index) => (
-                <option key={label} value={index + 1}>{label}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="toggle-row">
-          <label className="check">
-            <input type="checkbox" checked={quiet} onChange={event => setQuiet(event.target.checked)} />
-            <span>Quiet only</span>
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={noEquipment}
-              onChange={event => setNoEquipment(event.target.checked)}
-            />
-            <span>No equipment</span>
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={smallSpace}
-              onChange={event => setSmallSpace(event.target.checked)}
-            />
-            <span>Small space</span>
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={lowImpact}
-              onChange={event => setLowImpact(event.target.checked)}
-            />
-            <span>Low impact</span>
-          </label>
-        </div>
+        )}
       </div>
 
       <div className="result-bar">
