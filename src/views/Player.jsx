@@ -10,6 +10,7 @@ import {
   SkipForward,
   SpeakerHigh,
   SpeakerSlash,
+  Trophy,
   X,
 } from '@phosphor-icons/react'
 import CustomExerciseFigure from '../components/CustomExerciseFigure.jsx'
@@ -21,10 +22,13 @@ import { programById, sessionExercises } from '../data/programs.js'
 import { quickById } from '../data/quick.js'
 import { Link, navigate } from '../lib/router.jsx'
 import {
+  bestSet,
+  exerciseHistory,
+  exerciseSummary,
   formatSet,
   formatSuggestion,
-  exerciseSummary,
   nextSetSuggestion,
+  setScore,
   targetSeconds,
 } from '../lib/stats.js'
 import { toKg, unitLabel, weightValue } from '../lib/units.js'
@@ -130,6 +134,11 @@ export default function Player({ mode, param, sub }) {
   const [actualReps, setActualReps] = useState(() => String(targetReps(items[0]?.reps)))
   const [actualLoad, setActualLoad] = useState('')
   const [loggedEntries, setLoggedEntries] = useState([])
+  const [newBests, setNewBests] = useState([])
+  const doneHeadingRef = useRef(null)
+  const endButtonRef = useRef(null)
+  const modalRef = useRef(null)
+  const keepGoingRef = useRef(null)
   const elapsedRef = useRef(0)
   const finishedRef = useRef(false)
   const entriesRef = useRef([])
@@ -193,6 +202,28 @@ export default function Player({ mode, param, sub }) {
     setPhase('done')
     setPaused(true)
     setLoggedEntries(entriesRef.current.map(entry => ({ ...entry, sets: [...entry.sets] })))
+    // Compare this session against the log as it was before this workout was
+    // written. A first-ever set is a starting point, not a "new" best; the
+    // block only appears when a real previous mark has been beaten.
+    const bests = entriesRef.current.flatMap(entry => {
+      const sessionBest = entry.sets.reduce(
+        (top, set) => (!top || setScore(set) > setScore(top) ? set : top),
+        null,
+      )
+      const previous = sessionBest
+        ? bestSet(exerciseHistory(logs, entry.exerciseId))
+        : null
+      if (!sessionBest || !previous || setScore(sessionBest) <= setScore(previous.set)) {
+        return []
+      }
+      return [{
+        exerciseId: entry.exerciseId,
+        name: entry.name,
+        set: sessionBest,
+        previous: previous.set,
+      }]
+    })
+    setNewBests(bests)
     if (settings.sound) beep('done')
     const minutes = Math.max(1, Math.round(elapsedRef.current / 60))
     const uniqueExercises = [...new Set(items.map(item => item.id))]
@@ -210,22 +241,72 @@ export default function Player({ mode, param, sub }) {
       entries: entriesRef.current,
     })
     uniqueExercises.slice(0, 6).forEach(id => markRecent(id))
-  }, [items, playable, settings.sound, totalSets])
+  }, [items, logs, playable, settings.sound, totalSets])
+
+  // The finished screen replaces the live session without a route change, so
+  // move focus to its heading to make the result land for keyboard and screen
+  // reader users too.
+  useEffect(() => {
+    if (phase !== 'done') return
+    doneHeadingRef.current?.focus({ preventScroll: true })
+  }, [phase])
+
+  // The end-session dialog takes focus, keeps Tab inside it, closes on Escape
+  // and returns focus to the button that opened it.
+  useEffect(() => {
+    if (!confirmEnd) return
+    const previous = document.activeElement
+    const endButton = endButtonRef.current
+    keepGoingRef.current?.focus()
+
+    const onKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setConfirmEnd(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = [
+        ...(modalRef.current?.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ) ?? []),
+      ]
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      const restoreTo = endButton ?? previous
+      if (restoreTo instanceof HTMLElement) restoreTo.focus({ preventScroll: true })
+    }
+  }, [confirmEnd])
 
   // One-second heartbeat. Everything else reacts to `remaining` reaching zero.
+  // The clock stops while the end-session dialog is open, so the set cannot
+  // advance while the person is deciding whether to stop.
   useEffect(() => {
-    if (paused || phase === 'done') return
+    if (paused || phase === 'done' || confirmEnd) return
     const timer = setInterval(() => {
       elapsedRef.current += 1
       setElapsed(elapsedRef.current)
       setRemaining(value => value - 1)
     }, 1000)
     return () => clearInterval(timer)
-  }, [paused, phase])
+  }, [paused, phase, confirmEnd])
 
   // Phase changes happen outside the timer so they can also be triggered by Skip.
   useEffect(() => {
-    if (remaining > 0 || phase === 'done' || !current) return
+    if (confirmEnd || remaining > 0 || phase === 'done' || !current) return
 
     if (phase === 'work') {
       recordSet()
@@ -259,7 +340,7 @@ export default function Player({ mode, param, sub }) {
         finish()
       }
     }
-  }, [remaining, phase, current, next, set, finish, settings.sound, recordSet])
+  }, [remaining, phase, current, next, set, finish, settings.sound, recordSet, confirmEnd])
 
   const togglePause = useCallback(() => {
     if (phase === 'done') return
@@ -297,6 +378,7 @@ export default function Player({ mode, param, sub }) {
     finishedRef.current = false
     entriesRef.current = []
     setLoggedEntries([])
+    setNewBests([])
     const first = items[0]
     const firstSuggestion = first
       ? nextSetSuggestion(logs, first.id, { reps: first.reps, work: first.work })
@@ -371,9 +453,9 @@ export default function Player({ mode, param, sub }) {
         <div className="page done-panel">
           <div className="done-mark"><Check size={30} weight="bold" /></div>
           <p className="eyebrow">Session complete</p>
-          <h1>Done. That counts.</h1>
+          <h1 ref={doneHeadingRef} tabIndex={-1}>Done. That counts.</h1>
           <p className="done-copy">
-            {playable.title} is logged on this device. Nothing was uploaded anywhere.
+            Saved on this device: {playable.title}. Nothing was uploaded anywhere.
           </p>
           <div className="done-stats">
             <div><strong>{formatClock(elapsed)}</strong><span>time</span></div>
@@ -383,6 +465,25 @@ export default function Player({ mode, param, sub }) {
               <span>{totalExercises === 1 ? 'exercise' : 'exercises'}</span>
             </div>
           </div>
+          {newBests.length > 0 && (
+            <div className="done-bests">
+              <p className="eyebrow">
+                <Trophy size={14} weight="fill" aria-hidden="true" />
+                {newBests.length === 1 ? 'New personal best' : 'New personal bests'}
+              </p>
+              <ul>
+                {newBests.map(item => (
+                  <li key={item.exerciseId}>
+                    <span className="done-best-name">{item.name}</span>
+                    <span className="done-best-figure">
+                      <strong>{formatSet(item.set, settings.units)}</strong>
+                      <span>was {formatSet(item.previous, settings.units)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {loggedEntries.length > 0 && (
             <div className="done-log">
               <p className="eyebrow">Logged sets</p>
@@ -448,7 +549,7 @@ export default function Player({ mode, param, sub }) {
           >
             {settings.sound ? <SpeakerHigh size={18} /> : <SpeakerSlash size={18} />}
           </button>
-          <button type="button" className="icon-btn" aria-label="End session" onClick={() => setConfirmEnd(true)}>
+          <button ref={endButtonRef} type="button" className="icon-btn" aria-label="End session" onClick={() => setConfirmEnd(true)}>
             <X size={19} />
           </button>
         </div>
@@ -585,13 +686,13 @@ export default function Player({ mode, param, sub }) {
       </div>
 
       {confirmEnd && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="end-title">
-          <div className="modal">
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-copy">
+          <div className="modal" ref={modalRef}>
             <p className="eyebrow">End session</p>
             <h2 id="end-title">Stop here?</h2>
-            <p>This session will not be saved to your progress. You can start it again any time.</p>
+            <p id="end-copy">This session will not be saved to your progress. You can start it again any time.</p>
             <div className="modal-actions">
-              <button type="button" className="btn btn-quiet" onClick={() => setConfirmEnd(false)}>
+              <button ref={keepGoingRef} type="button" className="btn btn-quiet" onClick={() => setConfirmEnd(false)}>
                 Keep going
               </button>
               <button type="button" className="btn btn-primary" onClick={() => navigate(playable.backTo)}>

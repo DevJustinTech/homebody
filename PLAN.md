@@ -54,6 +54,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - [ ] Add an optional rest-day suggestion between program sessions.
 - [x] Add a "what should I do today?" entry point based on time, energy and equipment. The finder ranks routines, quick sessions and program sessions, and never auto-starts one.
 - [x] Add print/PDF-friendly session sheets for people who prefer paper. Routines and program sessions open on a print-first sheet with cues, set checkboxes, last-time numbers and a notes area; the routine editor's **Save & print** saves before opening it.
+- [x] Make the finish screen report only personal bests that beat a previous mark, move focus to the result, and give route changes and the end-session dialog proper focus handling.
 
 ### 0.4 — sharing and reach
 

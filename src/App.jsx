@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Nav from './components/Nav.jsx'
 import { MotionContext } from './lib/motion.js'
 import { parseRoute, useRoute, useScrollTop } from './lib/router.jsx'
@@ -49,7 +49,22 @@ export default function App() {
   const { settings } = useStore()
   const theme = useResolvedTheme(settings.theme)
   const { page, parts, param, sub } = parseRoute(path)
+  const routeReady = useRef(false)
   useScrollTop(path)
+
+  // A hash route swap replaces the page without a browser navigation, so send
+  // focus to the new page heading. Skip the first render: a direct load is
+  // already announced by the browser.
+  useEffect(() => {
+    if (!routeReady.current) {
+      routeReady.current = true
+      return
+    }
+    const heading = document.querySelector('main h1')
+    if (!heading) return
+    heading.setAttribute('tabindex', '-1')
+    heading.focus({ preventScroll: true })
+  }, [path])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme

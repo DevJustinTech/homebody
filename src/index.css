@@ -57,6 +57,10 @@ a { color: inherit; }
 
 h1, h2, h3, h4, p, figure { margin: 0; }
 
+/* Headings receive focus on route changes so the new page is announced. They
+   are not interactive, so the keyboard focus ring is not useful there. */
+main h1[tabindex='-1']:focus { outline: none; }
+
 .exfig svg,
 .exfig img { display: block; width: 100%; height: auto; }
 .exfig img { user-select: none; }
@@ -967,6 +971,16 @@ h3 { font-size: 22px; }
 .set-log input:focus { border-color: var(--ink); }
 .set-log label em { position: absolute; right: 9px; bottom: 11px; font-style: normal; font-size: 10px; color: var(--faint); letter-spacing: 0; }
 .set-log-timed { font-size: 11px; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 7px; padding: 10px 12px; }
+.done-bests { text-align: left; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper-raised); padding: 16px 18px; margin: 0 auto 20px; max-width: 520px; }
+.done-bests .eyebrow { display: flex; align-items: center; gap: 6px; }
+.done-bests ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.done-bests li { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: baseline; border-top: 1px solid var(--line); padding: 8px 0; }
+.done-bests li:first-child { border-top: 0; padding-top: 0; }
+.done-bests li:last-child { padding-bottom: 0; }
+.done-best-name { font-size: 12px; font-weight: 600; }
+.done-best-figure { display: flex; flex-direction: column; text-align: right; }
+.done-best-figure strong { font-size: 12px; }
+.done-best-figure span { font-size: 10px; color: var(--muted); }
 .done-log { text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-raised); padding: 16px 18px; margin: 0 auto 24px; max-width: 520px; }
 .done-log ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .done-log li { display: flex; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); padding: 6px 0; font-size: 11px; }
