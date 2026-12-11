@@ -10,7 +10,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 
 - [x] 125 exercises across warm-up, strength, core, cardio, mobility and balance.
 - [x] 72 original SVG movement patterns with a bendable-torso rig and household props.
-- [x] 11 programs / 42 sessions and 6 quick sessions of ten minutes or less.
+- [x] 12 programs / 49 sessions and 6 quick sessions of ten minutes or less, including a seven-session body-part Focus Days rotation.
 - [x] Library search and filters for body part, equipment, level, impact, space and quietness.
 - [x] Guided player with work/rest timers, sets, pause, skip, +10s, keyboard controls, sound cues, wake lock and no-partial-log exit.
 - [x] Local progress, streak, week chart, history, favourites and JSON export.
