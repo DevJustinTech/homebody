@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import ExerciseFigure, { usePrefersReducedMotion } from './ExerciseFigure.jsx'
 import { useForceStill } from '../lib/motion.js'
-import { usePrefersReducedMotion } from './ExerciseFigure.jsx'
 import { clipFor } from './clips.js'
 
 // The app flips themes with html[data-theme]; the baked clips come in one ink
@@ -30,10 +30,32 @@ export default function ClipFigure({ exercise, playing = true, className = '', t
   const reduced = usePrefersReducedMotion()
   const forceStill = useForceStill()
   const theme = useDocumentTheme()
+  const [clipFailedFor, setClipFailedFor] = useState('')
+  const [allFailedFor, setAllFailedFor] = useState('')
+
+  const moving = Boolean(clip) && playing && !reduced && !forceStill
+  const root = `${import.meta.env.BASE_URL}anim3d/clips/${clip ?? 'none'}`
+  const stillSrc = `${root}-still-${theme}.webp`
+  const primary = `${root}${moving ? '' : '-still'}-${theme}.webp`
 
   if (!clip) return null
-  const moving = playing && !reduced && !forceStill
-  const src = `${import.meta.env.BASE_URL}anim3d/clips/${clip}${moving ? '' : '-still'}-${theme}.webp`
+
+  // The clip is the preferred demonstration, but it is cached on first view.
+  // Offline, or with storage cleared, fall back to the still frame that the
+  // service worker precaches, then to the hand-drawn rig if even that is gone.
+  if (allFailedFor === `${primary}|${stillSrc}`) {
+    return (
+      <ExerciseFigure
+        exercise={exercise}
+        playing={playing}
+        mat={false}
+        className={className}
+        title={title}
+      />
+    )
+  }
+
+  const src = clipFailedFor === primary ? stillSrc : primary
 
   return (
     <div className={'exfig clipfig ' + className}>
@@ -45,6 +67,10 @@ export default function ClipFigure({ exercise, playing = true, className = '', t
         loading="lazy"
         decoding="async"
         draggable={false}
+        onError={() => {
+          if (src !== stillSrc) setClipFailedFor(primary)
+          else setAllFailedFor(`${primary}|${stillSrc}`)
+        }}
       />
     </div>
   )

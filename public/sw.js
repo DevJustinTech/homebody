@@ -5,15 +5,15 @@
 const CACHE = 'homebody-v2'
 const SHELL = ['./', './index.html', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png']
 
-// The baked 3D demonstrations are enhancement assets: cache what is there,
-// but never fail the install because one clip is missing.
+// The baked 3D demonstrations are enhancement assets: cache every still frame
+// at install (small, and the fallback when a moving clip is not cached), then
+// cache the heavier WebP clips the first time each one is viewed. Never fail
+// the install because one clip is missing.
 const CLIPS = [
   'pushup', 'jumpingJack', 'jog', 'shadowBox',
   'squat', 'lunge', 'march', 'highKnees', 'sideBend',
-].flatMap(id => ['light', 'dark'].flatMap(theme => [
-  `./anim3d/clips/${id}-${theme}.webp`,
-  `./anim3d/clips/${id}-still-${theme}.webp`,
-]))
+]
+const STILLS = CLIPS.flatMap(id => ['light', 'dark'].map(theme => `./anim3d/clips/${id}-still-${theme}.webp`))
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -22,7 +22,7 @@ self.addEventListener('install', event => {
       .then(cache =>
         Promise.all([
           cache.addAll(SHELL),
-          Promise.allSettled(CLIPS.map(path => cache.add(path))),
+          Promise.allSettled(STILLS.map(path => cache.add(path))),
         ]),
       )
       .then(() => self.skipWaiting()),
@@ -35,6 +35,25 @@ self.addEventListener('activate', event => {
       .keys()
       .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
+  )
+})
+
+// The first page load fetches the hashed JS, CSS and fonts before this worker
+// controls it, so they are not in the runtime cache yet. The page sends those
+// same-origin URLs once the worker takes control; cache them so a reload
+// works offline even on the very first visit.
+self.addEventListener('message', event => {
+  const urls = event.data?.type === 'cache-assets' ? event.data.urls : null
+  if (!Array.isArray(urls)) return
+  const keep = urls.filter(url => {
+    try {
+      return new URL(url).origin === self.location.origin
+    } catch {
+      return false
+    }
+  })
+  event.waitUntil(
+    caches.open(CACHE).then(cache => Promise.allSettled(keep.map(url => cache.add(url)))),
   )
 })
 

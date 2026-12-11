@@ -70,7 +70,7 @@ A complete, free home-training library for people who do not have a gym. The ani
 - The session finder is a transparent rule-based shortlist, not an adaptive coach. It filters by time and equipment, scores energy softly, and leaves the choice with the person.
 - The library renders every match at once. At 125 exercises this stays manageable; a larger catalogue will need paging or virtualization.
 - The bodyweight chart shows the latest twelve entries, not a smoothed trend. The goal is a single optional weight, not a rate or a deadline.
-- The service worker uses a single cache name; bump it when changing the caching strategy.
+- The service worker precaches the shell, fonts and every still frame, caches moving clips the first time they are viewed, and hands the first page's hashed assets to the worker after it takes control. Bump the cache name only when stale files must be evicted.
 - `npm run lint` still reports dev-only fast-refresh warnings and two intentional player state-sync effects. Build and data checks pass.
 - There is no automated browser test suite in the repository yet; the player, planner and PWA have been checked with Puppeteer manually.
 - The 3D lane covers 15 of 125 exercises (nine patterns). Animated WebP keeps transparency but costs 130 KB–1.3 MB per loop per theme; the format needs revisiting before coverage grows.
