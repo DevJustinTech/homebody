@@ -205,7 +205,7 @@ export default function Plan() {
               <p className="eyebrow">This week</p>
               <strong>{week.workouts}</strong>
               <span>{week.workouts === 1 ? 'session done' : 'sessions done'}</span>
-              <p>{week.minutes} minutes moved</p>
+              <p>{week.minutes} {week.minutes === 1 ? 'minute' : 'minutes'} moved</p>
             </div>
           )}
         </div>

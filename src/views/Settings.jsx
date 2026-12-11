@@ -233,7 +233,7 @@ export default function Settings() {
         <section className="settings-block">
           <div className="settings-block-head">
             <h2>Your data</h2>
-            <p>{logs.length} sessions stored on this device.</p>
+            <p>{logs.length} {logs.length === 1 ? 'session' : 'sessions'} stored on this device.</p>
           </div>
           <div className="settings-actions">
             <button type="button" className="btn btn-quiet" onClick={download}>
@@ -260,7 +260,7 @@ export default function Settings() {
               </button>
             ) : (
               <div className="inline-confirm">
-                <span>Delete all {logs.length} sessions?</span>
+                <span>Delete all {logs.length} {logs.length === 1 ? 'session' : 'sessions'}?</span>
                 <button
                   type="button"
                   className="btn btn-primary btn-small"

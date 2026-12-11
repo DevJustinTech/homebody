@@ -184,7 +184,7 @@ export default function Home() {
           <div className="today-home-side">
             <strong>{week.workouts}</strong>
             <span>{week.workouts === 1 ? 'session this week' : 'sessions this week'}</span>
-            <p>{week.minutes} minutes moved</p>
+            <p>{week.minutes} {week.minutes === 1 ? 'minute' : 'minutes'} moved</p>
           </div>
         </div>
       ) : (
