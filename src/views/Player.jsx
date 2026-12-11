@@ -459,7 +459,7 @@ export default function Player({ mode, param, sub }) {
           </p>
           <div className="done-stats">
             <div><strong>{formatClock(elapsed)}</strong><span>time</span></div>
-            <div><strong>{totalSets}</strong><span>sets</span></div>
+            <div><strong>{totalSets}</strong><span>{totalSets === 1 ? 'set' : 'sets'}</span></div>
             <div>
               <strong>{totalExercises}</strong>
               <span>{totalExercises === 1 ? 'exercise' : 'exercises'}</span>
