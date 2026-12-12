@@ -1432,6 +1432,115 @@ const patterns = {
     ],
     still: 0,
   }),
+
+  // ── Pilates and core ─────────────────────────────────────────────────────
+
+  pelvicBreath: () => make('pelvic-breath', {
+    duration: 4800,
+    keys: [
+      [0, lieBack({ torso: -90, handA: { x: 220, y: 238 }, handB: { x: 216, y: 242 }, footA: { x: 286, y: 250 }, footB: { x: 280, y: 250 }, kneeA: 'forward', kneeB: 'forward' })],
+      [0.5, lieBack({ torso: -90, handA: { x: 220, y: 231 }, handB: { x: 216, y: 235 }, footA: { x: 286, y: 250 }, footB: { x: 280, y: 250 }, kneeA: 'forward', kneeB: 'forward' })],
+      [1, lieBack({ torso: -90, handA: { x: 220, y: 238 }, handB: { x: 216, y: 242 }, footA: { x: 286, y: 250 }, footB: { x: 280, y: 250 }, kneeA: 'forward', kneeB: 'forward' })],
+    ],
+    still: 0.5,
+  }),
+
+  pelvicTilt: () => make('pelvic-tilt', {
+    duration: 3600,
+    keys: [
+      [0, lieBack({ torso: -86, handA: { x: 218, y: 234 }, handB: { x: 214, y: 238 }, footA: { x: 282, y: 250 }, footB: { x: 276, y: 250 }, kneeA: 'forward', kneeB: 'forward' })],
+      [0.5, lieBack({ torso: -93, y: 245, handA: { x: 218, y: 238 }, handB: { x: 214, y: 242 }, footA: { x: 282, y: 250 }, footB: { x: 276, y: 250 }, kneeA: 'forward', kneeB: 'forward' })],
+      [1, lieBack({ torso: -86, handA: { x: 218, y: 234 }, handB: { x: 214, y: 238 }, footA: { x: 282, y: 250 }, footB: { x: 276, y: 250 }, kneeA: 'forward', kneeB: 'forward' })],
+    ],
+    still: 0.5,
+  }),
+
+  heelSlide: () => make('heel-slide', {
+    duration: 4200,
+    keys: [
+      [0, lieBack({ torso: -90, handA: { x: 240, y: 250 }, handB: { x: 236, y: 250 }, footA: { x: 274, y: 250 }, kneeA: 'forward', footB: { x: 312, y: 250 } })],
+      [0.5, lieBack({ torso: -90, handA: { x: 240, y: 250 }, handB: { x: 236, y: 250 }, footA: { x: 312, y: 250 }, footB: { x: 274, y: 250 }, kneeB: 'forward' })],
+      [1, lieBack({ torso: -90, handA: { x: 240, y: 250 }, handB: { x: 236, y: 250 }, footA: { x: 274, y: 250 }, kneeA: 'forward', footB: { x: 312, y: 250 } })],
+    ],
+    still: 0.5,
+  }),
+
+  hundred: () => make('hundred', {
+    duration: 1400,
+    keys: [
+      [0, P({ x: 230, y: 242, torso: -90, curl: 30, head: -6, handA: { x: 292, y: 230 }, handB: { x: 288, y: 234 }, footA: { x: 262, y: 198 }, footB: { x: 256, y: 202 }, kneeA: 'forward', kneeB: 'forward' })],
+      [0.5, P({ x: 230, y: 242, torso: -90, curl: 30, head: -6, handA: { x: 292, y: 244 }, handB: { x: 288, y: 248 }, footA: { x: 262, y: 198 }, footB: { x: 256, y: 202 }, kneeA: 'forward', kneeB: 'forward' })],
+      [1, P({ x: 230, y: 242, torso: -90, curl: 30, head: -6, handA: { x: 292, y: 230 }, handB: { x: 288, y: 234 }, footA: { x: 262, y: 198 }, footB: { x: 256, y: 202 }, kneeA: 'forward', kneeB: 'forward' })],
+    ],
+    still: 0,
+  }),
+
+  rollUp: () => make('roll-up', {
+    duration: 4600,
+    keys: [
+      [0, P({ x: 230, y: 242, torso: -8, head: 0, handA: { x: 258, y: 206 }, handB: { x: 254, y: 210 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [0.35, P({ x: 230, y: 244, torso: -52, curl: 26, head: -8, handA: { x: 300, y: 224 }, handB: { x: 296, y: 228 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [0.5, lieBack({ torso: -90, handA: { x: 112, y: 240 }, handB: { x: 108, y: 240 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [0.62, lieBack({ torso: -90, handA: { x: 112, y: 240 }, handB: { x: 108, y: 240 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [0.85, P({ x: 230, y: 244, torso: -52, curl: 26, head: -8, handA: { x: 300, y: 224 }, handB: { x: 296, y: 228 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [1, P({ x: 230, y: 242, torso: -8, head: 0, handA: { x: 258, y: 206 }, handB: { x: 254, y: 210 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+    ],
+    still: 0.5,
+  }),
+
+  singleLegCircle: () => make('single-leg-circle', {
+    duration: 3400,
+    keys: [
+      [0, lieBack({ torso: -90, footA: { x: 230, y: 130 } })],
+      [0.25, lieBack({ torso: -90, footA: { x: 296, y: 176 } })],
+      [0.5, lieBack({ torso: -90, footA: { x: 230, y: 222 } })],
+      [0.75, lieBack({ torso: -90, footA: { x: 164, y: 176 } })],
+      [1, lieBack({ torso: -90, footA: { x: 230, y: 130 } })],
+    ],
+    still: 0,
+  }),
+
+  singleLegStretch: () => make('single-leg-stretch', {
+    duration: 1700,
+    keys: [
+      [0, P({ x: 230, y: 242, torso: -90, curl: 28, head: -6, handA: { x: 252, y: 208 }, handB: { x: 248, y: 212 }, footA: { x: 262, y: 204 }, kneeA: 'forward', footB: { x: 322, y: 240 } })],
+      [0.5, P({ x: 230, y: 242, torso: -90, curl: 28, head: -6, handA: { x: 252, y: 212 }, handB: { x: 248, y: 208 }, footA: { x: 322, y: 240 }, footB: { x: 262, y: 204 }, kneeB: 'forward' })],
+      [1, P({ x: 230, y: 242, torso: -90, curl: 28, head: -6, handA: { x: 252, y: 208 }, handB: { x: 248, y: 212 }, footA: { x: 262, y: 204 }, kneeA: 'forward', footB: { x: 322, y: 240 } })],
+    ],
+    still: 0,
+  }),
+
+  spineStretch: () => make('spine-stretch', {
+    duration: 4000,
+    keys: [
+      [0, P({ x: 230, y: 242, torso: -8, head: 0, handA: { x: 258, y: 206 }, handB: { x: 254, y: 210 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [0.5, P({ x: 230, y: 246, torso: 46, curl: 20, head: 8, handA: { x: 324, y: 244 }, handB: { x: 320, y: 248 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+      [1, P({ x: 230, y: 242, torso: -8, head: 0, handA: { x: 258, y: 206 }, handB: { x: 254, y: 210 }, footA: { x: 312, y: 250 }, footB: { x: 306, y: 250 } })],
+    ],
+    still: 0.5,
+  }),
+
+  saw: () => make('saw', {
+    view: 'front',
+    duration: 4200,
+    keys: [
+      [0, P({ view: 'front', x: 200, y: 218, torso: 0, handA: { x: 182, y: 190 }, handB: { x: 218, y: 190 }, legs: { A: { a: -45, e: 128 }, B: { a: 45, e: -128 } } })],
+      [0.5, P({ view: 'front', x: 200, y: 224, torso: 0, curl: 14, head: 8, handA: { x: 250, y: 244 }, handB: { x: 176, y: 160 }, legs: { A: { a: -45, e: 128 }, B: { a: 45, e: -128 } } })],
+      [1, P({ view: 'front', x: 200, y: 218, torso: 0, handA: { x: 182, y: 190 }, handB: { x: 218, y: 190 }, legs: { A: { a: -45, e: 128 }, B: { a: 45, e: -128 } } })],
+    ],
+    still: 0.5,
+  }),
+
+  mermaid: () => make('mermaid', {
+    view: 'front',
+    duration: 4600,
+    keys: [
+      [0, P({ view: 'front', x: 200, y: 218, torso: 0, handA: { x: 182, y: 190 }, handB: { x: 218, y: 190 }, legs: { A: { a: -45, e: 128 }, B: { a: 45, e: -128 } } })],
+      [0.5, P({ view: 'front', x: 200, y: 218, torso: -14, head: 8, handA: { x: 226, y: 140 }, handB: { x: 130, y: 230 }, legs: { A: { a: -45, e: 128 }, B: { a: 45, e: -128 } } })],
+      [1, P({ view: 'front', x: 200, y: 218, torso: 0, handA: { x: 182, y: 190 }, handB: { x: 218, y: 190 }, legs: { A: { a: -45, e: 128 }, B: { a: 45, e: -128 } } })],
+    ],
+    still: 0.5,
+  }),
 }
 
 export function getAnimation(exercise) {

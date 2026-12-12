@@ -46,6 +46,21 @@ export const quickSessions = [
     { id: 'bodyweight-squat', sets: 2, reps: '10' },
     { id: 'calf-stretch', sets: 1 },
   ]),
+  q('pilates-ten', 'Pilates ten', 'A short mat flow: breath, the Hundred, spine work.', 'Pilates', [
+    { id: 'cat-cow', sets: 1 },
+    { id: 'pilates-hundred', sets: 1 },
+    { id: 'pilates-roll-up', sets: 1, reps: '5' },
+    { id: 'pilates-leg-circle', sets: 1 },
+    { id: 'pilates-spine-stretch', sets: 1 },
+    { id: 'pilates-mermaid', sets: 1 },
+  ]),
+  q('pelvic-reset', 'Pelvic floor reset', 'Five quiet minutes for the deep core and pelvic floor.', 'Core', [
+    { id: 'pilates-breath', sets: 1 },
+    { id: 'pelvic-tilt', sets: 1 },
+    { id: 'heel-slides', sets: 1 },
+    { id: 'glute-bridge', sets: 1, reps: '10' },
+    { id: 'butterfly', sets: 1 },
+  ]),
 ]
 
 export const quickById = Object.fromEntries(quickSessions.map(session => [session.id, session]))

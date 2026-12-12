@@ -54,6 +54,9 @@ export default function Home() {
   const startPrograms = ['first-steps', 'strong-where-you-are', 'mobility-reset']
     .map(id => programById[id])
     .filter(Boolean)
+  const womenPrograms = ['pilates-foundations', 'pelvic-core', 'strong-for-women']
+    .map(id => programById[id])
+    .filter(Boolean)
   const saved = favorites
     .map(id => findExercise(id, customExercises))
     .filter(Boolean)
@@ -374,6 +377,32 @@ export default function Home() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className="page home-section" data-motion-section>
+        <div className="section-head">
+          <div>
+            <h2 data-motion-heading>For women.</h2>
+            <p className="section-sub">
+              Pilates, pelvic floor and the strength that keeps bones strong. Same
+              rules as anyone: two strength days a week, a pelvic floor for life,
+              and no cycle-syncing required.
+            </p>
+          </div>
+          <Link to="/programs" className="text-link">
+            All programs <ArrowRight size={16} />
+          </Link>
+        </div>
+        <div className="program-grid" data-motion-group>
+          {womenPrograms.map(program => (
+            <ProgramCard key={program.id} program={program} />
+          ))}
+        </div>
+        <p className="section-note">
+          General education, not medical advice. If you are pregnant or recently
+          gave birth, ask your midwife or a women&apos;s health physiotherapist what
+          suits you.
+        </p>
       </section>
 
       <section className="page home-section" data-motion-section>
