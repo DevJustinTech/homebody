@@ -261,9 +261,12 @@ export function animationViewBox(anim) {
     for (const [key, point] of Object.entries(j)) {
       const reach =
         key === 'head' ? BODY.head
-          : key === 'chest' && hasBackpack ? 30
-            : key.startsWith('toe') || key.startsWith('ankle') ? 7
-              : 6
+          : key === 'chest' ? (hasBackpack ? 30 : 24)
+            : key === 'waist' ? 16
+              : key === 'pelvis' ? 20
+                : key.startsWith('toe') || key.startsWith('ankle') ? 7
+                  : key.startsWith('hand') ? 8
+                    : 6
       add(point.x, point.y, reach)
     }
     const lift = Math.max(p.liftA || 0, p.liftB || 0)
