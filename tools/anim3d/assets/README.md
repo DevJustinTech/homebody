@@ -15,6 +15,21 @@ which in turn takes it from
 - Rig: UE mannequin, 68 bones, one skinned mesh (13,757 triangles), 75 clips.
 - Clips we use: `Pushup`, `Jumping Jacks`, `Run_Anime`, `Fighting Left Jab`.
 
+`human-base-rigged.glb` — the detailed body the clips are rendered on, built by
+[Innerscene](https://www.innerscene.com/tools/library/3d-parts/human-base-mesh-with-editable-53-bone-rig-8e7c8ab1)
+from **MakeHuman / MPFB CC0** assets, released **CC0-1.0**. The MakeHuman base
+mesh and its 53-bone game skeleton are public domain (see
+[makehumancommunity.org](http://makehumancommunity.org/)); Innerscene repackaged
+them as a neutral grey editable mannequin.
+
+- Licence: CC0-1.0 (public domain dedication) — commercial use, modification and
+  redistribution allowed. Keep this note for provenance, not obligation.
+- sha256: `f3cd655e44af0a79786b1b4349c4acf1ae342fe6bd0d5fc714e68470dea1b429`
+- Rig: 53 joints with UE-style names (`pelvis`, `spine_01`, `clavicle_l`,
+  `hand_l`, fingers, `thigh_l` …), one skinned mesh (107,024 triangles).
+- We render our own motion onto it: the clips stay the ones above and from the
+  donors; no animation ships inside this file.
+
 ## Donors (not vendored)
 
 The open mocap donors live in `.cache/anim3d/donors/` and are fetched by

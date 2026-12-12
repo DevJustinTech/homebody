@@ -1,5 +1,6 @@
 {
   "glb": "tools/anim3d/assets/human-addon-animations.glb",
+  "character": "tools/anim3d/assets/human-base-rigged.glb",
   "fps": 30,
   "clips": [
     {

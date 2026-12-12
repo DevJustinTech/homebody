@@ -1,11 +1,11 @@
 # anim3d — baked 3D exercise clips
 
-A small pipeline that turns a CC0 mannequin and open mocap into the looping
-demonstrations shown on the exercise page.
+A small pipeline that turns open mocap into the looping demonstrations shown
+on the exercise page, rendered on a detailed CC0 human body.
 
 ```
 tools/anim3d/clips.json      which action, camera, trim and still frame
-tools/anim3d/assets/*.glb    CC0 rig + 75 clips (vendored, see assets/README.md)
+tools/anim3d/assets/*.glb    CC0 animation rig + detailed body (see assets/README.md)
 tools/anim3d/fetch-donors.sh download the open mocap donors into .cache
 tools/anim3d/viewer.html     three.js scene (headless only)
 tools/anim3d/viewer.js       skinning, retargeting, framing, ink material, outline hull
@@ -20,9 +20,12 @@ WebGL runs on SwiftShader in headless Chromium.
 
 ## How a clip is made
 
-1. `viewer.js` loads the rig, plays one action on an `AnimationMixer`, and
-   samples the skinned mesh to frame the whole movement (not the rig's root
-   bone, which would zoom the figure out).
+1. The clips are authored on a CC0 UE-style animation mannequin. `viewer.js`
+   retargets each one bone by bone onto the detailed body (both rigs share UE
+   bone names, so the body keeps its own proportions and rest pose), plays the
+   result on an `AnimationMixer`, and samples the skinned mesh to frame the
+   whole movement (not the rig's root bone, which would zoom the figure out).
+   The mannequin itself is never rendered.
 2. Each frame is rendered orthographically at 800×600 with a four-step toon
    ramp, a dark ink material, a soft contact shadow, and an inverted-hull
    outline that shares the skeleton.
@@ -104,6 +107,9 @@ its licence does not allow redistributing the motion in an open-source app.
 
 - Base rig and clips: **CC0-1.0**, Mesh2Motion's human animation pack (a retarget
   of the Quaternius Universal Animation Library). See `assets/README.md`.
+- Detailed body: **CC0-1.0**, Innerscene's editable human base mesh, built from
+  MakeHuman/MPFB public-domain assets. No animation ships in it; the motion is
+  the ones above, retargeted by this project's own renderer.
 - 100STYLE motion: **CC BY 4.0**, created by [Ian Mason](https://www.ianxmason.com/100style/);
   GLB retarget by [CodePawl](https://huggingface.co/datasets/codepawl/100style-glb);
   mannequin rig by [Quaternius](https://quaternius.com/).

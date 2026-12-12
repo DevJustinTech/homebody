@@ -155,6 +155,9 @@ scene.add(shadow)
 
 let theme = 'light'
 let gltf = null
+let character = null
+let sourceScene = null
+let sourceSkeleton = null
 let mixer = null
 let action = null
 let clip = null
@@ -368,7 +371,119 @@ function retargetBvh(bvh, targetMesh, names, { fps = 30, start = 0, end = bvh.cl
     if (targetByName.has(to)) tracks.push(new THREE.QuaternionKeyframeTrack(to + '.quaternion', times, values))
   }
   tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', times, pos))
-  return new THREE.AnimationClip('bvhClip', -1, tracks)
+  const out = new THREE.AnimationClip('bvhClip', -1, tracks)
+  out.userData.retargeted = true
+  return out
+}
+
+// Transfer one clip from the animation mannequin onto the detailed body.
+// Both rigs share UE-style bone names, so each target bone takes the source
+// bone's world-space rotation change and re-applies it on top of its own rest
+// pose. The pelvis follows the source pelvis, scaled to the new body height.
+function retargetClip(clip, sourceMesh, targetMesh) {
+  const sourceBones = new Map(sourceSkeleton.bones.map(b => [b.name, b]))
+  const targetBones = targetMesh.skeleton.bones
+  const depth = b => {
+    let n = 0
+    for (let p = b.parent; p; p = p.parent) n++
+    return n
+  }
+  const ordered = [...targetBones].sort((a, b) => depth(a) - depth(b))
+
+  sourceSkeleton.pose()
+  sourceScene.updateMatrixWorld(true)
+  const sourceRest = new Map()
+  const sourceRestPos = new Map()
+  for (const b of sourceSkeleton.bones) {
+    sourceRest.set(b.name, b.getWorldQuaternion(new THREE.Quaternion()))
+    sourceRestPos.set(b.name, b.getWorldPosition(new THREE.Vector3()))
+  }
+
+  targetMesh.skeleton.pose()
+  targetMesh.updateMatrixWorld(true)
+  const targetRest = new Map()
+  const targetRestPos = new Map()
+  for (const b of targetBones) {
+    targetRest.set(b.name, b.getWorldQuaternion(new THREE.Quaternion()))
+    targetRestPos.set(b.name, b.getWorldPosition(new THREE.Vector3()))
+  }
+
+  const pelvis = targetBones.find(b => b.name === 'pelvis')
+  const sourcePelvis = sourceBones.get('pelvis')
+  const pelvisRest = pelvis ? pelvis.position.clone() : null
+  const pelvisParentQ = pelvis?.parent ? pelvis.parent.getWorldQuaternion(new THREE.Quaternion()) : null
+  const scale =
+    pelvis && sourcePelvis && sourceRestPos.get('pelvis').y
+      ? targetRestPos.get('pelvis').y / sourceRestPos.get('pelvis').y
+      : 1
+
+  const fps = 30
+  const count = Math.max(1, Math.round(clip.duration * fps))
+  const times = new Float32Array(count + 1)
+  const quats = new Map(ordered.map(b => [b.name, new Float32Array((count + 1) * 4)]))
+  const mapped = new Set()
+  const positions = pelvis ? new Float32Array((count + 1) * 3) : null
+
+  const parentName = new Map(targetBones.map(b => [b.name, b.parent?.isBone ? b.parent.name : null]))
+
+  const sourceMixer = new THREE.AnimationMixer(sourceScene)
+  const sourceAction = sourceMixer.clipAction(clip)
+  sourceAction.play()
+
+  const q = new THREE.Quaternion()
+  const qd = new THREE.Quaternion()
+  const v = new THREE.Vector3()
+  const world = new Map()
+
+  for (let i = 0; i <= count; i++) {
+    const t = (i / count) * clip.duration
+    times[i] = i / fps
+    sourceMixer.setTime(t)
+    sourceScene.updateMatrixWorld(true)
+
+    for (const b of ordered) {
+      const name = b.name
+      const pn = parentName.get(name)
+      const parentQ =
+        pn && world.has(pn)
+          ? world.get(pn)
+          : b.parent?.isBone
+            ? b.parent.getWorldQuaternion(new THREE.Quaternion())
+            : targetMesh.getWorldQuaternion(new THREE.Quaternion())
+
+      const sb = sourceBones.get(name)
+      if (sb && sourceRest.has(name)) {
+        sb.getWorldQuaternion(q)
+        qd.copy(q).multiply(sourceRest.get(name).clone().invert())
+        const qw = qd.multiply(targetRest.get(name))
+        world.set(name, qw.clone())
+        b.quaternion.copy(parentQ.clone().invert().multiply(qw)).normalize()
+        quats.get(name).set([b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], i * 4)
+        mapped.add(name)
+      } else {
+        world.set(name, parentQ.clone().multiply(b.quaternion))
+      }
+    }
+
+    if (pelvis && sourcePelvis) {
+      sourcePelvis.getWorldPosition(v)
+      const delta = v.sub(sourceRestPos.get('pelvis')).multiplyScalar(scale)
+      const local = delta.applyQuaternion(pelvisParentQ.clone().invert())
+      pelvis.position.copy(pelvisRest).add(local)
+      pelvis.position.toArray(positions, i * 3)
+    }
+  }
+  sourceAction.stop()
+  targetMesh.skeleton.pose()
+
+  const tracks = []
+  for (const [name, values] of quats) {
+    if (mapped.has(name)) tracks.push(new THREE.QuaternionKeyframeTrack(name + '.quaternion', times, values))
+  }
+  if (positions) tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', times, positions))
+  const out = new THREE.AnimationClip(clip.name, -1, tracks)
+  out.userData.retargeted = true
+  return out
 }
 
 function prepare(id) {
@@ -434,10 +549,17 @@ async function init() {
   config = cfg.clips
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   gltf = await loader.loadAsync('/' + cfg.glb)
-  scene.add(gltf.scene)
-  clips = [...gltf.animations]
-
+  sourceScene = gltf.scene
   gltf.scene.traverse(obj => {
+    if (obj.isSkinnedMesh) sourceSkeleton = obj.skeleton
+  })
+  if (!sourceSkeleton) throw new Error('no skinned mesh in glb')
+
+  // The detailed body is what gets rendered. The animation mannequin stays in
+  // the graph, hidden, only as the source the clips are retargeted from.
+  character = await loader.loadAsync('/' + cfg.character)
+  scene.add(character.scene)
+  character.scene.traverse(obj => {
     if (obj.isSkinnedMesh) {
       skeleton = obj.skeleton
       skinned = obj
@@ -445,7 +567,11 @@ async function init() {
       obj.frustumCulled = false
     }
   })
-  if (!skeleton) throw new Error('no skinned mesh in glb')
+  if (!skeleton) throw new Error('no skinned mesh in the character')
+  gltf.scene.visible = false
+  scene.add(gltf.scene)
+
+  clips = [...gltf.animations]
 
   for (const extra of extras) {
     if (extra.kind === 'glb') {
@@ -474,12 +600,16 @@ async function init() {
     for (const track of c.tracks) track.name = track.name.replace(/^Head\./, 'head.')
   }
 
+  // Everything that still lives on the animation mannequin is transferred to
+  // the detailed body; BVH clips were solved on it already.
+  clips = clips.map(c => (c.userData?.retargeted ? c : retargetClip(c, gltf.scene, skinned)))
+
   hull = skinned.clone()
   hull.material = hullMat
   hull.frustumCulled = false
   skinned.parent.add(hull)
 
-  mixer = new THREE.AnimationMixer(gltf.scene)
+  mixer = new THREE.AnimationMixer(character.scene)
   setTheme('light')
   renderer.render(scene, camera)
 
