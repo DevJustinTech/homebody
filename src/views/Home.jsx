@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import {
   ArrowRight,
   CalendarBlank,
@@ -34,10 +34,13 @@ import {
   weekSummary,
 } from '../lib/stats.js'
 import { setWeekDay, useStore } from '../lib/store.js'
+import { useHomeMotion } from '../lib/useHomeMotion.js'
 
 const heroExercise = findExercise('bodyweight-squat')
 
 export default function Home() {
+  const homeRef = useRef(null)
+  useHomeMotion(homeRef)
   const {
     logs,
     favorites,
@@ -234,44 +237,40 @@ export default function Home() {
   )
 
   return (
-    <div className="home">
+    <div className="home" ref={homeRef}>
       {returning && todayHome}
 
       {!returning && (
-        <section className="hero page">
+        <section className="hero page" data-motion-hero>
           <div className="hero-copy">
             <h1>
-              Strong
-              <br />
-              where you are.
+              <span className="motion-line-mask"><span className="motion-line">Strong</span></span>{' '}
+              <span className="motion-line-mask"><span className="motion-line">where you are.</span></span>
             </h1>
-            <p className="hero-lede">
+            <p className="hero-lede" data-motion-lede>
               A complete training library for <span className="mark">the room you already have</span>. No
               equipment, no account, no audience.
             </p>
-            <div className="hero-actions">
-              <Link to="/program/first-steps" className="btn btn-primary">
+            <div className="hero-actions" data-motion-actions>
+              <Link to="/program/first-steps" className="btn btn-primary" data-magnetic>
                 Start with First Steps <ArrowRight size={18} />
               </Link>
               <Link to="/find" className="btn btn-quiet">
                 <Compass size={17} /> Find a workout
               </Link>
-              <Link to="/library" className="btn btn-quiet">
-                Browse {catalogue.length} exercises
-              </Link>
             </div>
-            <ul className="hero-facts">
+            <ul className="hero-facts" data-motion-facts>
               <li><Check size={15} /> Free, local, offline</li>
               <li><Check size={15} /> Quiet and small-space options</li>
               <li><Check size={15} /> Nothing to sign up for</li>
             </ul>
           </div>
 
-          <div className="hero-figure">
-            <div className="hero-figure-panel">
+          <div className="hero-figure" data-motion-parallax>
+            <div className="hero-figure-panel" data-motion-figure data-depth="0.06">
               <ExerciseFigure exercise={heroExercise} mat={false} />
             </div>
-            <div className="hero-figure-caption">
+            <div className="hero-figure-caption" data-motion-caption data-depth="0.02">
               <span className="pulse-dot" aria-hidden="true" />
               Bodyweight squat, drawn from scratch, joint by joint.
             </div>
@@ -293,7 +292,7 @@ export default function Home() {
         <section className="page home-section continue-home-section">
           <div className="continue-card">
             <div className="continue-copy">
-              <h2>{activeProgram.program.name}</h2>
+              <h2 data-motion-heading>{activeProgram.program.name}</h2>
               <p>
                 {activeProgram.progress.count} of {activeProgram.progress.total} sessions
                 done. Next: {activeProgram.progress.next.name},{' '}
@@ -314,7 +313,7 @@ export default function Home() {
         <section className="page home-section resume-section">
           <div className="resume-card">
             <div>
-              <h2>{recent.name}</h2>
+              <h2 data-motion-heading>{recent.name}</h2>
               <p>
                 {new Date(recent.date).toLocaleDateString(undefined, {
                   weekday: 'long',
@@ -341,29 +340,29 @@ export default function Home() {
         </section>
       )}
 
-      <section className="page home-section">
+      <section className="page home-section" data-motion-section>
         <div className="section-head">
           <div>
-            <h2>Programs that go somewhere.</h2>
+            <h2 data-motion-heading>Programs that go somewhere.</h2>
           </div>
           <Link to="/programs" className="text-link">
             All programs <ArrowRight size={16} />
           </Link>
         </div>
-        <div className="program-grid">
+        <div className="program-grid" data-motion-group>
           {startPrograms.map(program => (
             <ProgramCard key={program.id} program={program} featured={program.id === 'first-steps'} />
           ))}
         </div>
       </section>
 
-      <section className="page home-section">
+      <section className="page home-section" data-motion-section>
         <div className="section-head">
           <div>
-            <h2>Ten minutes or less.</h2>
+            <h2 data-motion-heading>Ten minutes or less.</h2>
           </div>
         </div>
-        <div className="quick-grid">
+        <div className="quick-grid" data-motion-group>
           {quickSessions.map(session => (
             <Link key={session.id} to={`/quick/${session.id}`} className="quick-card">
               <div className="quick-card-top">
@@ -377,16 +376,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="page home-section">
+      <section className="page home-section" data-motion-section>
         <div className="section-head">
           <div>
-            <h2>Every part of a strong body.</h2>
+            <h2 data-motion-heading>Every part of a strong body.</h2>
           </div>
           <Link to="/library" className="text-link">
             Open the library <ArrowRight size={16} />
           </Link>
         </div>
-        <div className="home-ex-grid">
+        <div className="home-ex-grid" data-motion-group>
           {['pushup', 'reverse-lunge', 'towel-row', 'dead-bug'].map(id => {
             const exercise = findExercise(id, customExercises)
             return exercise ? <ExerciseCard key={id} exercise={exercise} compact /> : null
@@ -395,16 +394,16 @@ export default function Home() {
       </section>
 
       {saved.length > 0 && (
-        <section className="page home-section">
+        <section className="page home-section" data-motion-section>
           <div className="section-head">
             <div>
-              <h2>Your saved shortlist.</h2>
+              <h2 data-motion-heading>Your saved shortlist.</h2>
             </div>
             <Link to="/progress" className="text-link">
               All saved <ArrowRight size={16} />
             </Link>
           </div>
-          <div className="home-ex-grid">
+          <div className="home-ex-grid" data-motion-group>
             {saved.map(exercise => (
               <ExerciseCard key={exercise.id} exercise={exercise} compact />
             ))}
@@ -414,13 +413,13 @@ export default function Home() {
 
       {!returning && (
         <>
-          <section className="page home-section principles">
+          <section className="page home-section principles" data-motion-section>
             <div className="section-head">
               <div>
-                <h2>Made for real rooms.</h2>
+                <h2 data-motion-heading>Made for real rooms.</h2>
               </div>
             </div>
-            <div className="principle-grid">
+            <div className="principle-grid" data-motion-group>
               <article>
                 <MoonStars size={24} />
                 <h3>Quiet by default</h3>
@@ -444,9 +443,9 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="page closing">
+          <section className="page closing" data-motion-section>
             <div className="closing-inner">
-              <h2>You need a first set, not more equipment.</h2>
+              <h2 data-motion-heading>You need a first set, not more equipment.</h2>
               <div className="hero-actions">
                 <Link to="/program/first-steps" className="btn btn-primary">
                   Begin First Steps <ArrowRight size={18} />

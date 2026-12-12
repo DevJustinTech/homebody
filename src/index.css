@@ -1396,3 +1396,20 @@ h3 { font-size: 20px; }
   .search-clear, .stepper button, .filter-toggle, .back-link,
   .text-link, .text-btn { min-width: 44px; min-height: 44px; }
 }
+
+/* ── Home motion ──────────────────────────────────────────────────────── */
+
+/* Masked line reveals: the mask clips, the inner line travels. */
+.motion-line-mask { display: block; overflow: hidden; }
+.motion-line { display: inline-block; will-change: transform; }
+.hero-copy h1 .motion-line-mask { width: fit-content; }
+
+/* Lenis, the single smooth-scroll engine, active on Home only. */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-line { will-change: auto; }
+}
