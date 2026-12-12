@@ -10,7 +10,7 @@ homebody is an original project: every exercise and program here was written for
 
 - **125 exercises** across warm-up, strength, core, cardio, mobility and balance.
 - **72 hand-authored movement animations** drawn with a small SVG body rig, plus **baked 3D demonstrations** for nine base movements (CC0 and CC BY mocap, rendered at build time — no copied media).
-- **12 programs / 49 guided sessions**, from a four-session First Steps introduction to focused upper-body, lower-body, core, mobility, desk, quiet-apartment and travel plans, plus a seven-session Focus Days rotation that gives one body part the whole room.
+- **14 programs / 63 guided sessions**, from a four-session First Steps introduction to focused upper-body, lower-body, core, mobility, desk, quiet-apartment and travel plans, plus Focus Days at three levels - Foundations, the standard rotation and Advanced - each giving one body part the whole room.
 - **6 quick sessions** of ten minutes or less for days when a program is too much to think about.
 - **A weekly plan and routine builder** — save reusable sessions, give them weekdays, and start the day without deciding what to do.
 - **A session finder** — answer three questions about time, energy and equipment, and get a shortlist from your routines, the quick sessions and the guided programs.
@@ -75,7 +75,7 @@ src/
   data/
     exercises.js     125 exercises and their cues, timings and filters
     muscles.js       focus labels mapped to weighted muscle credits
-    programs.js      12 programs, 49 sessions, duration helpers
+    programs.js      14 programs, 63 sessions, duration helpers
     quick.js         6 ten-minute sessions
   rig/
     geometry.js      body proportions, two-bone IK, pose interpolation, viewBox fitting
