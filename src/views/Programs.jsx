@@ -24,7 +24,7 @@ export default function Programs() {
     <div className="page programs-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Programs</p>
+          <p className="label">Programs</p>
           <h1>A path, not a playlist.</h1>
           <p className="page-lede">
             Follow a plan for a few weeks, or drop into a single session. Each one
@@ -40,11 +40,11 @@ export default function Programs() {
       {active?.progress.next && (
         <section className="continue-card programs-continue">
           <div className="continue-copy">
-            <p className="eyebrow">In progress</p>
+            <p className="label">In progress</p>
             <h2>{active.program.name}</h2>
             <p>
               {active.progress.count} of {active.progress.total} sessions done. Next:{' '}
-              {active.progress.next.name} · {sessionMinutes(active.progress.next)} min.
+              {active.progress.next.name}, {sessionMinutes(active.progress.next)} min.
             </p>
           </div>
           <Link
@@ -80,7 +80,7 @@ export default function Programs() {
 
       <section className="program-note">
         <div>
-          <p className="eyebrow">How to use a program</p>
+          <p className="label">How to use a program</p>
           <h2>Three sessions a week is plenty.</h2>
         </div>
         <div className="program-note-copy">

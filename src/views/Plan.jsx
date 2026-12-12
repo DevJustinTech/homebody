@@ -38,8 +38,8 @@ function RoutineCard({ routine, onDelete, customExercises }) {
     <article className="routine-card">
       <div className="routine-card-top">
         <div>
-          <p className="eyebrow">
-            {items.length} {items.length === 1 ? 'exercise' : 'exercises'} · {sets}{' '}
+          <p className="label">
+            {items.length} {items.length === 1 ? 'exercise' : 'exercises'}, {sets}{' '}
             {sets === 1 ? 'set' : 'sets'}
           </p>
           <h3>{routine.name}</h3>
@@ -51,8 +51,8 @@ function RoutineCard({ routine, onDelete, customExercises }) {
       </div>
 
       <p className="routine-card-ex">
-        {items.slice(0, 4).map(item => item.name).join(' · ')}
-        {items.length > 4 ? ` · +${items.length - 4} more` : ''}
+        {items.slice(0, 4).map(item => item.name).join(', ')}
+        {items.length > 4 ? `, +${items.length - 4} more` : ''}
       </p>
 
       <div className="routine-card-actions">
@@ -110,7 +110,7 @@ export default function Plan() {
     <div className="page plan-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Plan</p>
+          <p className="label">Plan</p>
           <h1>Your week, not someone else&apos;s.</h1>
           <p className="page-lede">
             Build a routine once, give it a day, and stop deciding what to do while
@@ -125,24 +125,24 @@ export default function Plan() {
 
       <section className={'today-panel' + (todayRoutine ? '' : ' is-rest')}>
         <div className="today-copy">
-          <p className="eyebrow">
-            <CalendarBlank size={14} /> {today?.name} ·{' '}
+          <p className="label">
+            <CalendarBlank size={14} /> {today?.name},{' '}
             {today?.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
           </p>
           <h2>{todayRoutine ? todayRoutine.name : 'Rest day'}</h2>
           {todayRoutine ? (
             <>
               <p className="today-meta">
-                {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'} ·{' '}
-                {todaySets} {todaySets === 1 ? 'set' : 'sets'} · {todayMinutes} min
+                {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'},{' '}
+                {todaySets} {todaySets === 1 ? 'set' : 'sets'}, {todayMinutes} min
               </p>
               <p className="today-ex">
                 {todayItems
                   .slice(0, 4)
                   .map(item => item.name)
-                  .join(' · ')}
+                  .join(', ')}
                 {todayItems.length > 4
-                  ? ` · +${todayItems.length - 4} more`
+                  ? `, +${todayItems.length - 4} more`
                   : ''}
               </p>
               {todayDone && <p className="today-done">Logged today. A second round still counts.</p>}
@@ -202,7 +202,7 @@ export default function Plan() {
             </>
           ) : (
             <div className="today-map-empty">
-              <p className="eyebrow">This week</p>
+              <p className="label">This week</p>
               <strong>{week.workouts}</strong>
               <span>{week.workouts === 1 ? 'session done' : 'sessions done'}</span>
               <p>{week.minutes} {week.minutes === 1 ? 'minute' : 'minutes'} moved</p>
@@ -214,7 +214,7 @@ export default function Plan() {
       <section className="week-board-wrap">
         <div className="section-head">
           <div>
-            <p className="eyebrow">The week</p>
+            <p className="label">The week</p>
             <h2>Give every day a job.</h2>
           </div>
           <p className="section-side">Change a day without touching the routine.</p>
@@ -256,7 +256,7 @@ export default function Plan() {
       <section className="plan-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">My routines</p>
+            <p className="label">My routines</p>
             <h2>Reusable sessions.</h2>
           </div>
           <Link to="/plan/routine/new" className="btn btn-primary btn-small">
@@ -292,7 +292,7 @@ export default function Plan() {
       <section className="plan-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Or follow a plan</p>
+            <p className="label">Or follow a plan</p>
             <h2>Guided programs, already written.</h2>
           </div>
           <Link to="/programs" className="text-link">

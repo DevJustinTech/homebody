@@ -29,7 +29,7 @@ function SheetExercise({ item, index, logs, units }) {
         <div>
           <h2>{item.name}</h2>
           <p className="sheet-ex-meta">
-            {item.category} · {item.focus.slice(0, 3).join(' · ')}
+            {item.category}, {item.focus.slice(0, 3).join(', ')}
           </p>
         </div>
         <div className="sheet-prescription">
@@ -107,7 +107,7 @@ export default function SessionSheet({ kind, id, sessionId }) {
     if (program && session) {
       const index = program.sessions.indexOf(session)
       title = session.name
-      context = `${program.name} · Session ${index + 1} of ${program.sessions.length}`
+      context = `${program.name}, Session ${index + 1} of ${program.sessions.length}`
       items = sessionExercises(session, customExercises)
       minutes = sessionMinutes(session, customExercises)
       sets = items.reduce((total, item) => total + (item.sets || 1), 0)
@@ -119,7 +119,7 @@ export default function SessionSheet({ kind, id, sessionId }) {
   if (!title || items.length === 0) {
     return (
       <div className="page empty-state">
-        <p className="eyebrow">Session sheet</p>
+        <p className="label">Session sheet</p>
         <h1>Nothing to print.</h1>
         <p>The routine or session may have been renamed or deleted.</p>
         <Link to="/plan" className="btn btn-primary">Back to the plan</Link>
@@ -187,7 +187,7 @@ export default function SessionSheet({ kind, id, sessionId }) {
         </section>
 
         <footer className="sheet-foot">
-          <span>homebody · Strong where you are.</span>
+          <span>homebody, Strong where you are.</span>
           <span>Guidance, not medical advice.</span>
           <span>No account. No tracking.</span>
         </footer>

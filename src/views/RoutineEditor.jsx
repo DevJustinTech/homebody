@@ -155,7 +155,7 @@ export default function RoutineEditor({ id }) {
 
       <header className="editor-head">
         <div className="editor-head-copy">
-          <p className="eyebrow">{existing ? 'Edit routine' : 'New routine'}</p>
+          <p className="label">{existing ? 'Edit routine' : 'New routine'}</p>
           <h1>{draft.name.trim() || 'Name your routine.'}</h1>
           <label className="editor-name">
             <span>Routine name</span>
@@ -169,8 +169,8 @@ export default function RoutineEditor({ id }) {
             />
           </label>
           <p className="editor-summary">
-            {items.length} {items.length === 1 ? 'exercise' : 'exercises'} ·{' '}
-            {setCount} {setCount === 1 ? 'set' : 'sets'} · {minutes} min
+            {items.length} {items.length === 1 ? 'exercise' : 'exercises'},{' '}
+            {setCount} {setCount === 1 ? 'set' : 'sets'}, {minutes} min
           </p>
         </div>
         <div className="editor-map">
@@ -183,7 +183,7 @@ export default function RoutineEditor({ id }) {
         <section className="editor-list">
           <div className="section-head">
             <div>
-              <p className="eyebrow">The session</p>
+              <p className="label">The session</p>
               <h2>What are you doing?</h2>
             </div>
             <span className="section-side">{draft.exercises.length} added</span>
@@ -207,10 +207,10 @@ export default function RoutineEditor({ id }) {
                     <span className="editor-index">{String(index + 1).padStart(2, '0')}</span>
                     <div className="editor-item-copy">
                       <h3>{exercise.name}</h3>
-                      <p>{exercise.focus.slice(0, 3).join(' · ')}</p>
+                      <p>{exercise.focus.slice(0, 3).join(', ')}</p>
                       {suggestion && (
                         <p className="editor-suggestion">
-                          Last: {formatSet(suggestion.last.set, settings.units)} · Next:{' '}
+                          Last: {formatSet(suggestion.last.set, settings.units)}, Next:{' '}
                           {formatSuggestion(suggestion, settings.units)}
                         </p>
                       )}
@@ -292,7 +292,7 @@ export default function RoutineEditor({ id }) {
           <div className="exercises-panel">
             <div className="section-head">
               <div>
-                <p className="eyebrow">Add an exercise</p>
+                <p className="label">Add an exercise</p>
                 <h2>From the library.</h2>
               </div>
             </div>
@@ -335,7 +335,7 @@ export default function RoutineEditor({ id }) {
                   <li key={exercise.id}>
                     <div>
                       <strong>{exercise.name}</strong>
-                      <span>{exercise.category} · {exercise.focus.slice(0, 2).join(' · ')}</span>
+                      <span>{exercise.category}, {exercise.focus.slice(0, 2).join(', ')}</span>
                     </div>
                     <button
                       type="button"
@@ -355,7 +355,7 @@ export default function RoutineEditor({ id }) {
 
         <aside className="editor-side">
           <div className="editor-side-block">
-            <p className="eyebrow">Notes</p>
+            <p className="label">Notes</p>
             <textarea
               value={draft.notes}
               onChange={event => setDraft({ ...draft, notes: event.target.value })}
@@ -365,7 +365,7 @@ export default function RoutineEditor({ id }) {
           </div>
 
           <div className="editor-side-block editor-side-facts">
-            <p className="eyebrow">Session at a glance</p>
+            <p className="label">Session at a glance</p>
             <dl>
               <div><dt>Exercises</dt><dd>{items.length}</dd></div>
               <div><dt>Sets</dt><dd>{setCount}</dd></div>

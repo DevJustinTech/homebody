@@ -20,13 +20,14 @@ export default function ProgramCard({ program, featured = false }) {
       <Link to={`/program/${program.id}`} className="program-card-link">
         <div className="program-card-body">
           <div className="program-card-top">
-            <p className="eyebrow">{LEVELS[program.level - 1]}</p>
             <ArrowUpRight size={20} />
           </div>
           <h3>{program.name}</h3>
           <p className="program-tagline">{program.tagline}</p>
           {featured && <p className="program-card-blurb">{program.description}</p>}
           <div className="program-meta">
+            <span>{LEVELS[program.level - 1]}</span>
+            <span>{equipment}</span>
             <span>
               <Stack size={15} /> {program.sessions.length} sessions
             </span>
@@ -45,12 +46,11 @@ export default function ProgramCard({ program, featured = false }) {
               </div>
               <p>
                 {progress.complete
-                  ? `Complete · ${progress.count} of ${progress.total} sessions`
-                  : `${progress.count} of ${progress.total} done · Next: ${progress.next?.name}`}
+                  ? `Complete, ${progress.count} of ${progress.total} sessions`
+                  : `${progress.count} of ${progress.total} done, Next: ${progress.next?.name}`}
               </p>
             </div>
           )}
-          <p className="program-equipment">{equipment}</p>
         </div>
         {featured && firstExercise && (
           <div className="program-card-figure" aria-hidden="true">

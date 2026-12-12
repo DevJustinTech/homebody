@@ -21,8 +21,8 @@ import { useStore } from '../lib/store.js'
 function equipmentLabel(keys) {
   if (!keys.length) return 'No equipment'
   const labels = keys.map(key => EQUIPMENT[key] || key)
-  if (labels.length <= 2) return labels.join(' · ')
-  return `${labels.slice(0, 2).join(' · ')} +${labels.length - 2}`
+  if (labels.length <= 2) return labels.join(', ')
+  return `${labels.slice(0, 2).join(', ')} +${labels.length - 2}`
 }
 
 function energyLabel(value) {
@@ -65,7 +65,7 @@ export default function SessionFinder() {
 
       <header className="page-head">
         <div>
-          <p className="eyebrow">Find a session</p>
+          <p className="label">Find a session</p>
           <h1>What fits today?</h1>
           <p className="page-lede">
             Tell us how much time and energy you have, and what is already in the
@@ -136,12 +136,12 @@ export default function SessionFinder() {
       {todayRoutine && (
         <div className="finder-plan">
           <div>
-            <p className="eyebrow">
+            <p className="label">
               <CalendarBlank size={14} /> On your plan today
             </p>
             <strong>{todayRoutine.name}</strong>
             <span>
-              {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'} ·{' '}
+              {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'},{' '}
               {routineMinutes(todayRoutine, customExercises)} min
             </span>
           </div>
@@ -157,11 +157,11 @@ export default function SessionFinder() {
       <section className="finder-results">
         <div className="section-head">
           <div>
-            <p className="eyebrow">The shortlist</p>
+            <p className="label">The shortlist</p>
             <h2>{results.length ? 'Sessions that fit.' : 'Nothing fits all three.'}</h2>
           </div>
           <p className="section-side">
-            {minutes} min · {energyLabel(energy)} energy ·{' '}
+            {minutes} min, {energyLabel(energy)} energy,{' '}
             {equipmentChoiceLabel(equipment)}
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function SessionFinder() {
                   {index === 0 ? 'Best fit' : String(index + 1).padStart(2, '0')}
                 </span>
                 <div className="finder-card-copy">
-                  <p className="eyebrow">
+                  <p className="label">
                     {candidate.source}
                     {candidate.next && <span className="finder-badge">Next up</span>}
                     {candidate.done && (
@@ -187,17 +187,9 @@ export default function SessionFinder() {
                   <h2>{candidate.title}</h2>
                   <p>{candidate.blurb}</p>
                   <p className="finder-meta">
-                    <Clock size={14} /> {candidate.minutes} min
-                    <span aria-hidden="true">·</span>
-                    {LEVELS[candidate.level - 1]}
-                    <span aria-hidden="true">·</span>
+                    <Clock size={14} /> {candidate.minutes} min, {LEVELS[candidate.level - 1]},{' '}
                     {equipmentLabel(candidate.equipment)}
-                    {candidate.quiet && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        Quiet
-                      </>
-                    )}
+                    {candidate.quiet && ', quiet'}
                   </p>
                 </div>
                 <Link

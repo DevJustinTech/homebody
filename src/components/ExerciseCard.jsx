@@ -31,21 +31,13 @@ export default function ExerciseCard({ exercise, compact = false }) {
         <Heart size={17} weight={saved ? 'fill' : 'regular'} />
       </button>
       <div className="ex-card-body">
-        <p className="eyebrow">
-          {exercise.custom ? `Custom · ${exercise.category}` : exercise.category}{' '}
-          <span aria-hidden="true">/</span> Level {exercise.level}
-        </p>
         <h3>
           <Link to={`/exercise/${exercise.id}`}>{exercise.name}</Link>
         </h3>
         <p className="ex-card-meta">
-          {exercise.focus.slice(0, 2).join(' · ')}
-          {!compact && (
-            <>
-              <span className="dot-sep" aria-hidden="true">·</span>
-              {equipment}
-            </>
-          )}
+          {exercise.custom ? `Custom, ${exercise.category}` : exercise.category}, level{' '}
+          {exercise.level}, {exercise.focus.slice(0, 2).join(', ')}
+          {!compact && <>, {equipment}</>}
         </p>
       </div>
     </article>

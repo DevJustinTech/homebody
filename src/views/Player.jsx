@@ -452,7 +452,7 @@ export default function Player({ mode, param, sub }) {
         </div>
         <div className="page done-panel">
           <div className="done-mark"><Check size={30} weight="bold" /></div>
-          <p className="eyebrow">Session complete</p>
+          <p className="label">Session complete</p>
           <h1 ref={doneHeadingRef} tabIndex={-1}>Done. That counts.</h1>
           <p className="done-copy">
             Saved on this device: {playable.title}. Nothing was uploaded anywhere.
@@ -467,7 +467,7 @@ export default function Player({ mode, param, sub }) {
           </div>
           {newBests.length > 0 && (
             <div className="done-bests">
-              <p className="eyebrow">
+              <p className="label">
                 <Trophy size={14} weight="fill" aria-hidden="true" />
                 {newBests.length === 1 ? 'New personal best' : 'New personal bests'}
               </p>
@@ -486,12 +486,12 @@ export default function Player({ mode, param, sub }) {
           )}
           {loggedEntries.length > 0 && (
             <div className="done-log">
-              <p className="eyebrow">Logged sets</p>
+              <p className="label">Logged sets</p>
               <ul>
                 {loggedEntries.map(entry => (
                   <li key={entry.exerciseId}>
                     <strong>{entry.name}</strong>
-                    <span>{entry.sets.map(set => formatSet(set, settings.units)).join(' · ')}</span>
+                    <span>{entry.sets.map(set => formatSet(set, settings.units)).join(', ')}</span>
                   </li>
                 ))}
               </ul>
@@ -575,7 +575,7 @@ export default function Player({ mode, param, sub }) {
       <div className="page player-grid">
         <div className={'player-figure' + (isRest ? ' is-resting' : '')}>
           <div className="player-figure-head">
-            <span className="eyebrow">
+            <span className="label">
               {isRest ? 'Rest' : `Exercise ${index + 1} of ${totalExercises}`}
             </span>
             <span className="player-set">Set {set} / {current.sets}</span>
@@ -588,7 +588,7 @@ export default function Player({ mode, param, sub }) {
             <ExerciseFigure exercise={preview} playing={!paused} mat={false} />
           )}
           <div className="player-figure-foot">
-            <span>{preview.focus.slice(0, 2).join(' · ')}</span>
+            <span>{preview.focus.slice(0, 2).join(', ')}</span>
             <span>{preview.equipment.length ? preview.equipment.map(key => EQUIPMENT[key]).join(', ') : 'No equipment'}</span>
           </div>
         </div>
@@ -596,26 +596,26 @@ export default function Player({ mode, param, sub }) {
         <div className="player-panel">
           {isRest ? (
             <>
-              <p className="eyebrow" aria-live="polite">Rest</p>
+              <p className="label" aria-live="polite">Rest</p>
               <h1>Breathe.</h1>
               <p className="player-rest-next">{nextLabel}</p>
             </>
           ) : (
             <>
-              <p className="eyebrow" aria-live="polite">Work · set {set} of {current.sets}</p>
+              <p className="label" aria-live="polite">Work, set {set} of {current.sets}</p>
               <h1>{current.name}</h1>
               <p className="player-reps">{isTimed ? `${current.work} sec` : current.reps}</p>
               {lastTime?.entry?.sets?.length > 0 && (
                 <p className="player-last">
-                  Last time: {lastTime.entry.sets.map(set => formatSet(set, settings.units)).join(' · ')}
+                  Last time: {lastTime.entry.sets.map(set => formatSet(set, settings.units)).join(', ')}
                   {suggestion && (
-                    <strong> · Next: {formatSuggestion(suggestion, settings.units)}</strong>
+                    <strong>, Next: {formatSuggestion(suggestion, settings.units)}</strong>
                   )}
                 </p>
               )}
               <div className="set-log">
                 {isTimed ? (
-                  <span className="set-log-timed">Timed set · {current.work}s</span>
+                  <span className="set-log-timed">Timed set, {current.work}s</span>
                 ) : (
                   <label>
                     <span>Reps</span>
@@ -677,18 +677,18 @@ export default function Player({ mode, param, sub }) {
           )}
 
           <div className="player-next">
-            <span className="eyebrow">Up next</span>
+            <span className="label">Up next</span>
             <p>{nextLabel}</p>
           </div>
 
-          <p className="player-hint">Space to pause · → to skip · ← to go back</p>
+          <p className="player-hint">Space to pause, → to skip, ← to go back</p>
         </div>
       </div>
 
       {confirmEnd && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-copy">
           <div className="modal" ref={modalRef}>
-            <p className="eyebrow">End session</p>
+            <p className="label">End session</p>
             <h2 id="end-title">Stop here?</h2>
             <p id="end-copy">This session will not be saved to your progress. You can start it again any time.</p>
             <div className="modal-actions">

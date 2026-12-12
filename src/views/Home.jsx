@@ -108,9 +108,8 @@ export default function Home() {
     <section className={'page home-section today-home' + (returning ? ' is-focus' : '')}>
       <div className="section-head">
         <div>
-          <p className="eyebrow">
+          <p className="label">
             <CalendarBlank size={14} />{' '}
-            {returning && profile.name ? `Welcome back, ${profile.name} · ` : ''}
             {today?.date.toLocaleDateString(undefined, {
               weekday: 'short',
               month: 'short',
@@ -134,12 +133,12 @@ export default function Home() {
         <div className="today-home-card">
           <div className="today-home-copy">
             <p className="today-meta">
-              {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'} ·{' '}
-              {todaySets} {todaySets === 1 ? 'set' : 'sets'} · {todayMinutes} min
+              {todayItems.length} {todayItems.length === 1 ? 'exercise' : 'exercises'},{' '}
+              {todaySets} {todaySets === 1 ? 'set' : 'sets'}, {todayMinutes} min
             </p>
             <p className="today-ex">
-              {todayItems.slice(0, 4).map(item => item.name).join(' · ')}
-              {todayItems.length > 4 ? ` · +${todayItems.length - 4} more` : ''}
+              {todayItems.slice(0, 4).map(item => item.name).join(', ')}
+              {todayItems.length > 4 ? `, +${todayItems.length - 4} more` : ''}
             </p>
             {todayDone && <p className="today-done">Logged today. A second round still counts.</p>}
             <div className="hero-actions">
@@ -241,25 +240,21 @@ export default function Home() {
       {!returning && (
         <section className="hero page">
           <div className="hero-copy">
-            <p className="eyebrow">
-              {profile.name ? `Welcome back, ${profile.name}` : 'Home training, without the gym'}
-            </p>
             <h1>
               Strong
               <br />
               where you are.
             </h1>
             <p className="hero-lede">
-              A complete training library for the room you already have. No equipment
-              required, no account, no audience. Just clear movements, original
-              animations, and a plan for today.
+              A complete training library for <span className="mark">the room you already have</span>. No
+              equipment, no account, no audience.
             </p>
             <div className="hero-actions">
               <Link to="/program/first-steps" className="btn btn-primary">
                 Start with First Steps <ArrowRight size={18} />
               </Link>
               <Link to="/find" className="btn btn-quiet">
-                <Compass size={17} /> Find a session
+                <Compass size={17} /> Find a workout
               </Link>
               <Link to="/library" className="btn btn-quiet">
                 Browse {catalogue.length} exercises
@@ -275,11 +270,10 @@ export default function Home() {
           <div className="hero-figure">
             <div className="hero-figure-panel">
               <ExerciseFigure exercise={heroExercise} mat={false} />
-              <span className="figure-label">Bodyweight squat</span>
             </div>
             <div className="hero-figure-caption">
               <span className="pulse-dot" aria-hidden="true" />
-              Every movement is drawn from scratch, joint by joint.
+              Bodyweight squat, drawn from scratch, joint by joint.
             </div>
           </div>
         </section>
@@ -299,11 +293,10 @@ export default function Home() {
         <section className="page home-section continue-home-section">
           <div className="continue-card">
             <div className="continue-copy">
-              <p className="eyebrow">Continue a program</p>
               <h2>{activeProgram.program.name}</h2>
               <p>
                 {activeProgram.progress.count} of {activeProgram.progress.total} sessions
-                done. Next: {activeProgram.progress.next.name} ·{' '}
+                done. Next: {activeProgram.progress.next.name},{' '}
                 {sessionMinutes(activeProgram.progress.next)} min.
               </p>
             </div>
@@ -321,7 +314,6 @@ export default function Home() {
         <section className="page home-section resume-section">
           <div className="resume-card">
             <div>
-              <p className="eyebrow">Last session</p>
               <h2>{recent.name}</h2>
               <p>
                 {new Date(recent.date).toLocaleDateString(undefined, {
@@ -329,9 +321,9 @@ export default function Home() {
                   month: 'short',
                   day: 'numeric',
                 })}
-                {recent.minutes ? ` · ${recent.minutes} min` : ''}
+                {recent.minutes ? `, ${recent.minutes} min` : ''}
                 {recent.exerciseIds?.length
-                  ? ` · ${recent.exerciseIds.length} ${
+                  ? `, ${recent.exerciseIds.length} ${
                       recent.exerciseIds.length === 1 ? 'exercise' : 'exercises'
                     }`
                   : ''}
@@ -352,8 +344,7 @@ export default function Home() {
       <section className="page home-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">{returning ? 'Programs' : 'Start here'}</p>
-            <h2>Programs with a beginning and an end.</h2>
+            <h2>Programs that go somewhere.</h2>
           </div>
           <Link to="/programs" className="text-link">
             All programs <ArrowRight size={16} />
@@ -369,8 +360,7 @@ export default function Home() {
       <section className="page home-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Ten minutes or less</p>
-            <h2>When a whole session is too much.</h2>
+            <h2>Ten minutes or less.</h2>
           </div>
         </div>
         <div className="quick-grid">
@@ -378,25 +368,18 @@ export default function Home() {
             <Link key={session.id} to={`/quick/${session.id}`} className="quick-card">
               <div className="quick-card-top">
                 <span className="quick-icon"><Play size={16} weight="fill" /></span>
-                <span className="quick-minutes">{sessionMinutes(session)} min</span>
               </div>
               <h3>{session.name}</h3>
               <p>{session.blurb}</p>
-              <span className="quick-focus">{session.focus}</span>
+              <span className="quick-focus">{sessionMinutes(session)} min, {session.focus}</span>
             </Link>
           ))}
-        </div>
-        <div className="quick-more">
-          <Link to="/programs" className="text-link">
-            More ways to move <ArrowRight size={16} />
-          </Link>
         </div>
       </section>
 
       <section className="page home-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">The library</p>
             <h2>Every part of a strong body.</h2>
           </div>
           <Link to="/library" className="text-link">
@@ -415,8 +398,7 @@ export default function Home() {
         <section className="page home-section">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Saved</p>
-              <h2>Your shortlist.</h2>
+              <h2>Your saved shortlist.</h2>
             </div>
             <Link to="/progress" className="text-link">
               All saved <ArrowRight size={16} />
@@ -435,8 +417,7 @@ export default function Home() {
           <section className="page home-section principles">
             <div className="section-head">
               <div>
-                <p className="eyebrow">Built for real rooms</p>
-                <h2>No gym. No noise. No excuses.</h2>
+                <h2>Made for real rooms.</h2>
               </div>
             </div>
             <div className="principle-grid">
@@ -465,8 +446,7 @@ export default function Home() {
 
           <section className="page closing">
             <div className="closing-inner">
-              <p className="eyebrow">Today is enough</p>
-              <h2>You do not need more equipment. You need a first set.</h2>
+              <h2>You need a first set, not more equipment.</h2>
               <div className="hero-actions">
                 <Link to="/program/first-steps" className="btn btn-primary">
                   Begin First Steps <ArrowRight size={18} />

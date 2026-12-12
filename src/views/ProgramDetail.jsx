@@ -42,7 +42,7 @@ export default function ProgramDetail({ id }) {
 
       <header className="program-hero">
         <div>
-          <p className="eyebrow">{LEVELS[program.level - 1]} · {program.weeks} weeks</p>
+          <p className="label">{LEVELS[program.level - 1]}, {program.weeks} weeks</p>
           <h1>{program.name}</h1>
           <p className="program-detail-tagline">{program.tagline}</p>
           <p className="page-lede">{program.description}</p>
@@ -103,7 +103,7 @@ export default function ProgramDetail({ id }) {
       <section className="session-list">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Sessions</p>
+            <p className="label">Sessions</p>
             <h2>Start anywhere.</h2>
           </div>
           <p className="section-side">The order is a suggestion. Your day decides.</p>
@@ -128,7 +128,7 @@ export default function ProgramDetail({ id }) {
                 {first && <ExerciseFigure exercise={first} mat={false} />}
               </div>
               <div className="session-copy">
-                <p className="eyebrow">
+                <p className="label">
                   {session.focus}
                   {isNext && <span className="session-badge">Next up</span>}
                   {done && !isNext && (
@@ -139,8 +139,8 @@ export default function ProgramDetail({ id }) {
                 </p>
                 <h3>{session.name}</h3>
                 <p className="session-exercises">
-                  {items.slice(0, 4).map(item => item.name).join(' · ')}
-                  {items.length > 4 ? ` · +${items.length - 4} more` : ''}
+                  {items.slice(0, 4).map(item => item.name).join(', ')}
+                  {items.length > 4 ? `, +${items.length - 4} more` : ''}
                 </p>
               </div>
               <div className="session-side">
@@ -165,7 +165,7 @@ export default function ProgramDetail({ id }) {
 
       <section className="program-tips">
         <div>
-          <p className="eyebrow">Before you start</p>
+          <p className="label">Before you start</p>
           <h2>Small rules that make it stick.</h2>
         </div>
         <ul>

@@ -9,7 +9,7 @@ export default function CustomExerciseFigure({ exercise, compact = false }) {
         <PersonSimple size={compact ? 26 : 44} />
       </span>
       {!compact && <strong>{exercise.name}</strong>}
-      <span>{compact ? 'Custom' : 'Custom movement · follow your cues'}</span>
+      <span>{compact ? 'Custom' : 'Custom movement, follow your cues'}</span>
     </div>
   )
 }

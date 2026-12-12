@@ -115,7 +115,7 @@ function WeightChart({ entries, units, goal }) {
           fill="currentColor"
         >
           <title>
-            {new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ·{' '}
+            {new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })},{' '}
             {formatWeight(entry.kg, units)}
           </title>
         </circle>
@@ -195,7 +195,7 @@ export default function Progress() {
     <div className="page progress-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Progress</p>
+          <p className="label">Progress</p>
           <h1>Evidence, not judgement.</h1>
           <p className="page-lede">
             Every finished session is kept on this device. There is no score to
@@ -235,7 +235,7 @@ export default function Progress() {
       <section className="week-panel">
         <div className="week-head">
           <div>
-            <p className="eyebrow">This week</p>
+            <p className="label">This week</p>
             <h2>{week.minutes} {week.minutes === 1 ? 'minute' : 'minutes'}</h2>
           </div>
           <p className="week-note">
@@ -263,7 +263,7 @@ export default function Progress() {
       <section className="heatmap-panel">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Consistency</p>
+            <p className="label">Consistency</p>
             <h2>Twenty weeks, one square at a time.</h2>
           </div>
           <p className="section-side">Shaded by minutes trained.</p>
@@ -289,7 +289,7 @@ export default function Progress() {
                       title={
                         day.isFuture
                           ? 'Still to come'
-                          : `${day.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${
+                          : `${day.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${
                               day.minutes ? `${day.minutes} min` : 'No session'
                             }`
                       }
@@ -313,7 +313,7 @@ export default function Progress() {
         <section className="balance-panel">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Muscle balance</p>
+              <p className="label">Muscle balance</p>
               <h2>What you have been training.</h2>
             </div>
             <div className="range-toggle" role="group" aria-label="Muscle balance range">
@@ -353,7 +353,7 @@ export default function Progress() {
         <section className="weight-panel">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Bodyweight</p>
+              <p className="label">Bodyweight</p>
               <h2>{latestWeight ? 'The trend, not the day.' : 'One number, one trend.'}</h2>
             </div>
             <Scales size={22} />
@@ -496,7 +496,7 @@ export default function Progress() {
       <section className="bests-panel">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Personal bests</p>
+            <p className="label">Personal bests</p>
             <h2>The sets worth remembering.</h2>
           </div>
           <Trophy size={24} />
@@ -529,7 +529,7 @@ export default function Progress() {
       <section className="history">
         <div className="section-head">
           <div>
-            <p className="eyebrow">History</p>
+            <p className="label">History</p>
             <h2>Recent sessions</h2>
           </div>
           {logs.length > 0 && <p className="section-side">{logs.length} total</p>}
@@ -553,15 +553,15 @@ export default function Progress() {
                   <h3>{log.name}</h3>
                   <p>
                     {log.context}
-                    {log.minutes ? ` · ${log.minutes} min` : ''}
+                    {log.minutes ? `, ${log.minutes} min` : ''}
                     {log.sets
-                      ? ` · ${log.sets} ${log.sets === 1 ? 'set' : 'sets'}`
+                      ? `, ${log.sets} ${log.sets === 1 ? 'set' : 'sets'}`
                       : ''}
                   </p>
                 </div>
                 <div className="log-ex">
-                  {(log.exerciseNames || []).slice(0, 3).join(' · ')}
-                  {(log.exerciseNames?.length || 0) > 3 ? ` · +${log.exerciseNames.length - 3}` : ''}
+                  {(log.exerciseNames || []).slice(0, 3).join(', ')}
+                  {(log.exerciseNames?.length || 0) > 3 ? `, +${log.exerciseNames.length - 3}` : ''}
                 </div>
                 <button
                   type="button"
@@ -580,7 +580,7 @@ export default function Progress() {
       <section className="saved-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Saved</p>
+            <p className="label">Saved</p>
             <h2>Your exercises</h2>
           </div>
           {saved.length > 0 && <Link to="/library" className="text-link">Find more</Link>}

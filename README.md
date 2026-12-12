@@ -157,7 +157,7 @@ Everything is stored under one `localStorage` key: `homebody.v2`. It contains se
 ## Credits
 
 - Inspired by [openGym](https://github.com/DuarteSantos8/openGym). No openGym code, catalogue data or exercise media is used here. openGym's exercise media is licensed only for openGym and is deliberately not copied into this project.
-- Typefaces: [Fraunces](https://github.com/undercasetype/Fraunces) and [Manrope](https://github.com/sharanda/manrope), both under the SIL Open Font License.
+- Typefaces: [Newsreader](https://github.com/productiontype/newsreader) and [Karla](https://github.com/jonpinhorn/karla), both under the SIL Open Font License.
 - Icons: [Phosphor Icons](https://phosphoricons.com), MIT.
 - 3D motion: [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) human animation pack (a retarget of the Quaternius Universal Animation Library), CC0-1.0. Squat and side bend from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) (free for all uses with citation). March, high knees and lunge from [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason, CC BY 4.0; GLB retarget by [CodePawl](https://huggingface.co/datasets/codepawl/100style-glb), rig by [Quaternius](https://quaternius.com/). Rendered with [three.js](https://threejs.org), MIT, at build time; see `tools/anim3d/`.
 - Built with [React](https://react.dev) and [Vite](https://vite.dev).

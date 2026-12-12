@@ -102,7 +102,7 @@ export default function CustomExerciseEditor({ id }) {
 
       <header className="editor-head">
         <div className="editor-head-copy">
-          <p className="eyebrow">{existing ? 'Edit exercise' : 'New exercise'}</p>
+          <p className="label">{existing ? 'Edit exercise' : 'New exercise'}</p>
           <h1>{draft.name.trim() || 'Name your movement.'}</h1>
           <label className="editor-name">
             <span>Exercise name</span>
@@ -116,8 +116,8 @@ export default function CustomExerciseEditor({ id }) {
             />
           </label>
           <p className="editor-summary">
-            {draft.focus.join(' · ') || 'Choose a body part'} ·{' '}
-            {draft.sets} {draft.sets === 1 ? 'set' : 'sets'} · {draft.reps}
+            {draft.focus.join(', ') || 'Choose a body part'},{' '}
+            {draft.sets} {draft.sets === 1 ? 'set' : 'sets'}, {draft.reps}
           </p>
         </div>
         <div className="editor-map">
@@ -131,7 +131,7 @@ export default function CustomExerciseEditor({ id }) {
           <div className="custom-form-section">
             <div className="section-head">
               <div>
-                <p className="eyebrow">The basics</p>
+                <p className="label">The basics</p>
                 <h2>What is it, and what does it train?</h2>
               </div>
             </div>
@@ -246,7 +246,7 @@ export default function CustomExerciseEditor({ id }) {
           <div className="custom-form-section">
             <div className="section-head">
               <div>
-                <p className="eyebrow">The set</p>
+                <p className="label">The set</p>
                 <h2>How much, and for how long?</h2>
               </div>
             </div>
@@ -296,7 +296,7 @@ export default function CustomExerciseEditor({ id }) {
           <div className="custom-form-section">
             <div className="section-head">
               <div>
-                <p className="eyebrow">The words</p>
+                <p className="label">The words</p>
                 <h2>What should future-you remember?</h2>
               </div>
             </div>
@@ -374,11 +374,10 @@ export default function CustomExerciseEditor({ id }) {
           <div className="custom-preview">
             <CustomExerciseFigure exercise={preview} />
             <div className="custom-preview-body">
-              <p className="eyebrow">
-                {draft.category} · Level {draft.level}
-              </p>
               <h3>{preview.name}</h3>
-              <p>{draft.focus.join(' · ') || 'Choose a body part'}</p>
+              <p>
+                {draft.category}, level {draft.level}, {draft.focus.join(', ') || 'choose a body part'}
+              </p>
               <dl>
                 <div><dt>Target</dt><dd>{draft.sets} × {draft.reps}</dd></div>
                 <div><dt>Work / rest</dt><dd>{draft.work}s / {draft.rest}s</dd></div>

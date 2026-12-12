@@ -90,7 +90,7 @@ export default function ExerciseDetail({ id }) {
       <div className="exercise-layout">
         <div className="exercise-figure-panel">
           <div className="exercise-figure-head">
-            <span className="eyebrow">{exercise.category}</span>
+            <span className="label">{exercise.category}</span>
             <div className="figure-controls">
               <button
                 type="button"
@@ -112,7 +112,7 @@ export default function ExerciseDetail({ id }) {
           <div className="figure-caption">
             <span className="figure-caption-text">
               {exercise.custom
-                ? 'Custom exercise · no demo animation'
+                ? 'Custom exercise, no demo animation'
                 : playing
                   ? 'Playing on a loop'
                   : 'Paused on the clearest frame'}
@@ -122,9 +122,9 @@ export default function ExerciseDetail({ id }) {
         </div>
 
         <div className="exercise-info">
-          <p className="eyebrow">{LEVELS[exercise.level - 1]} · {exercise.impact} impact</p>
+          <p className="label">{LEVELS[exercise.level - 1]}, {exercise.impact} impact</p>
           <h1>{exercise.name}</h1>
-          <p className="exercise-focus">{exercise.focus.join(' · ')}</p>
+          <p className="exercise-focus">{exercise.focus.join(', ')}</p>
 
           <div className="exercise-actions">
             <Link
@@ -175,7 +175,7 @@ export default function ExerciseDetail({ id }) {
             <div>
               <dt>Suggested</dt>
               <dd>
-                {exercise.sets} {exercise.sets === 1 ? 'set' : 'sets'} · {exercise.reps}
+                {exercise.sets} {exercise.sets === 1 ? 'set' : 'sets'}, {exercise.reps}
               </dd>
             </div>
             {suggestion && (
@@ -212,15 +212,15 @@ export default function ExerciseDetail({ id }) {
 
       <div className="how-grid">
         <section>
-          <p className="eyebrow">Set up</p>
+          <p className="label">Set up</p>
           <p>{exercise.setup}</p>
         </section>
         <section>
-          <p className="eyebrow">Move</p>
+          <p className="label">Move</p>
           <p>{exercise.move}</p>
         </section>
         <section>
-          <p className="eyebrow">Breathe</p>
+          <p className="label">Breathe</p>
           <p>{exercise.breathe}</p>
         </section>
       </div>
@@ -238,11 +238,11 @@ export default function ExerciseDetail({ id }) {
         <section className="detail-block">
           <h2>Make it yours</h2>
           <div className="adjust">
-            <p className="eyebrow">Easier</p>
+            <p className="label">Easier</p>
             <p>{exercise.easier}</p>
           </div>
           <div className="adjust">
-            <p className="eyebrow">Harder</p>
+            <p className="label">Harder</p>
             <p>{exercise.harder}</p>
           </div>
         </section>
@@ -250,7 +250,7 @@ export default function ExerciseDetail({ id }) {
 
       <section className="exercise-muscles">
         <div className="exercise-muscles-copy">
-          <p className="eyebrow">Muscles worked</p>
+          <p className="label">Muscles worked</p>
           <h2>What is moving.</h2>
           <p>
             Darker regions carry more of the load; lighter ones help. Use it to
@@ -263,7 +263,7 @@ export default function ExerciseDetail({ id }) {
       <section className="exercise-history">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Your history</p>
+            <p className="label">Your history</p>
             <h2>{history.sessions ? 'The work so far.' : 'No sets logged yet.'}</h2>
           </div>
           {history.sessions > 0 && (
@@ -276,7 +276,7 @@ export default function ExerciseDetail({ id }) {
         {history.sessions > 0 ? (
           <div className="history-layout">
             <div className="history-best">
-              <p className="eyebrow">Best set</p>
+              <p className="label">Best set</p>
               <strong>{formatSet(history.best?.set, units)}</strong>
               <span>
                 {history.best
@@ -289,7 +289,7 @@ export default function ExerciseDetail({ id }) {
               </span>
               {suggestion && (
                 <span className="history-next">
-                  Last: {formatSet(suggestion.last.set, units)} · Next:{' '}
+                  Last: {formatSet(suggestion.last.set, units)}, Next:{' '}
                   {formatSuggestion(suggestion, units)}
                 </span>
               )}
@@ -305,7 +305,7 @@ export default function ExerciseDetail({ id }) {
                   </span>
                   <strong>
                     {entry?.sets?.length
-                      ? entry.sets.map(set => formatSet(set, units)).join(' · ')
+                      ? entry.sets.map(set => formatSet(set, units)).join(', ')
                       : `${log.sets || '—'} ${log.sets === 1 ? 'set' : 'sets'}`}
                   </strong>
                   <em>{log.name}</em>
@@ -331,7 +331,7 @@ export default function ExerciseDetail({ id }) {
         <section className="related">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Keep moving</p>
+              <p className="label">Keep moving</p>
               <h2>Related exercises</h2>
             </div>
             <Link to="/library" className="text-link">All exercises <ArrowRight size={16} /></Link>

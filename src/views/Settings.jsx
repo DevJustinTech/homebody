@@ -82,7 +82,7 @@ export default function Settings() {
     <div className="page settings-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Settings</p>
+          <p className="label">Settings</p>
           <h1>Make it fit you.</h1>
           <p className="page-lede">
             Everything here lives on this device. There is no account, no sync, and
@@ -301,7 +301,7 @@ export default function Settings() {
             No account. No analytics. No ads. If you find a cue that could be
             clearer or safer, improve it and pass it on.
           </p>
-          <p className="settings-version">Version 0.1 · Made to be shared</p>
+          <p className="settings-version">Version 0.1, Made to be shared</p>
         </section>
       </div>
     </div>

@@ -36,9 +36,8 @@ function useResolvedTheme(theme) {
 function NotFound() {
   return (
     <div className="page empty-state">
-      <p className="eyebrow">404</p>
       <h1>This room is empty.</h1>
-      <p>The page you asked for does not exist. The library does.</p>
+      <p>Nothing lives at this address. The library does.</p>
       <a href="#/library" className="btn btn-primary">Back to the library</a>
     </div>
   )

@@ -12,8 +12,8 @@
     "anim3d": "bash tools/anim3d/build.sh"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.3.0",
-    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/karla": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

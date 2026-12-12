@@ -102,7 +102,7 @@ export default function Library() {
     <div className="page library">
       <header className="page-head">
         <div>
-          <p className="eyebrow">The library</p>
+          <p className="label">The library</p>
           <h1>Every movement, explained.</h1>
           <p className="page-lede">
             {catalogue.length} exercises you can do at home. Search by name or body
